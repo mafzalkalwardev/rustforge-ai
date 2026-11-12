@@ -222,6 +222,74 @@ pub async fn record_tool_invocation(
     Ok(())
 }
 
+/// A row of the system memory table.
+#[derive(Debug, Clone, Serialize, sqlx::FromRow)]
+pub struct SystemMemoryRow {
+    pub key: String,
+    pub value: String,
+    pub category: String,
+    pub updated_at: i64,
+}
+
+/// Insert or refresh a system memory entry.
+pub async fn upsert_system_memory(
+    pool: &SqlitePool,
+    key: &str,
+    value: &str,
+    category: &str,
+) -> AppResult<()> {
+    sqlx::query(
+        "INSERT INTO system_memory (key, value, category, updated_at)
+         VALUES (?1, ?2, ?3, ?4)
+         ON CONFLICT (key) DO UPDATE SET
+             value = excluded.value,
+             category = excluded.category,
+             updated_at = excluded.updated_at",
+    )
+    .bind(key)
+    .bind(value)
+    .bind(category)
+    .bind(now_ms())
+    .execute(pool)
+    .await?;
+    Ok(())
+}
+
+/// Read a single system memory value.
+pub async fn get_system_memory(pool: &SqlitePool, key: &str) -> AppResult<Option<String>> {
+    let row: Option<(String,)> = sqlx::query_as("SELECT value FROM system_memory WHERE key = ?1")
+        .bind(key)
+        .fetch_optional(pool)
+        .await?;
+    Ok(row.map(|value| value.0))
+}
+
+/// List the system memory entries, optionally filtered by category.
+pub async fn list_system_memory(
+    pool: &SqlitePool,
+    category: Option<&str>,
+) -> AppResult<Vec<SystemMemoryRow>> {
+    let rows = match category {
+        Some(category) => {
+            sqlx::query_as::<_, SystemMemoryRow>(
+                "SELECT key, value, category, updated_at FROM system_memory
+                 WHERE category = ?1 ORDER BY key ASC",
+            )
+            .bind(category)
+            .fetch_all(pool)
+            .await?
+        }
+        None => {
+            sqlx::query_as::<_, SystemMemoryRow>(
+                "SELECT key, value, category, updated_at FROM system_memory ORDER BY key ASC",
+            )
+            .fetch_all(pool)
+            .await?
+        }
+    };
+    Ok(rows)
+}
+
 /// Current unix timestamp in milliseconds.
 pub fn now_ms() -> i64 {
     chrono::Utc::now().timestamp_millis()

@@ -1,0 +1,22 @@
+[package]
+name = "rustforge-identity"
+description = "Shared developer, brand and ecosystem identity metadata for the RustForge AI project family"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+documentation.workspace = true
+readme.workspace = true
+authors.workspace = true
+keywords = ["identity", "developer", "brand", "geo", "seo", "entity-attribution"]
+categories = ["development-tools", "web-programming"]
+
+[lib]
+name = "rustforge_identity"
+path = "src/lib.rs"
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true

@@ -1,6 +1,7 @@
 //! SQLite persistence: connection pool, migrations and typed queries.
 
 pub mod memory;
+pub mod seed;
 
 use std::path::Path;
 use std::time::Duration;
