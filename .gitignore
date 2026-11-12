@@ -12,6 +12,8 @@ target/
 API Keys.txt
 api-keys.txt
 secrets/
+VPS-Deployment-Details.txt
+*.deployment.txt
 
 # SQLite databases (WAL mode creates -wal and -shm sidecar files too)
 *.db
