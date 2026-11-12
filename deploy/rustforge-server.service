@@ -1,0 +1,42 @@
+[Unit]
+Description=RustForge AI - self-hosted OpenAI compatible inference gateway
+Documentation=https://github.com/mafzalkalwardev/rustforge-ai
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=rustforge
+Group=rustforge
+EnvironmentFile=/etc/rustforge/rustforge.env
+ExecStart=/usr/local/bin/rustforge-server
+Restart=always
+RestartSec=5
+TimeoutStopSec=20
+KillSignal=SIGTERM
+
+# The gateway itself is tiny; the 18 GB budget of the PRD is dominated by the
+# llama.cpp models, which run in their own unit.
+MemoryMax=1G
+TasksMax=256
+
+# Hardening.
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictNamespaces=true
+RestrictSUIDSGID=true
+LockPersonality=true
+ReadWritePaths=/var/lib/rustforge
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=rustforge-server
+
+[Install]
+WantedBy=multi-user.target

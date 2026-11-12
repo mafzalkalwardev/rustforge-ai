@@ -1,0 +1,45 @@
+# Rust build artifacts
+/target
+**/target
+target/
+
+# Environment files and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+API Keys.txt
+api-keys.txt
+secrets/
+
+# SQLite databases (WAL mode creates -wal and -shm sidecar files too)
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+data/
+
+# Model weights and generated media
+/models/
+models/
+*.gguf
+*.gguf.*
+gguf/
+*.onnx
+*.safetensors
+
+# Logs and runtime artefacts
+*.log
+logs/
+/run/
+
+# Editor and OS noise
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+*.swp
+*.swo

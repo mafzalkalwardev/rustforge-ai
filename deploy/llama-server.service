@@ -1,0 +1,49 @@
+[Unit]
+Description=llama.cpp server - RustForge inference backend (ARM64, CPU only)
+Documentation=https://github.com/ggml-org/llama.cpp
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=rustforge
+Group=rustforge
+WorkingDirectory=/opt/rustforge/models
+
+# The deep model is the default; the fast model can be started as a second
+# instance on 127.0.0.1:11436 with -m <fast-model>.gguf.
+EnvironmentFile=-/etc/rustforge/llama-server.env
+ExecStart=/usr/local/bin/llama-server \
+    --model /opt/rustforge/models/qwen3-coder-14b-q4_k_m.gguf \
+    --host 127.0.0.1 \
+    --port 11435 \
+    --ctx-size 8192 \
+    --threads 4 \
+    --batch-size 256 \
+    --parallel 2 \
+    --mlock
+
+Restart=always
+RestartSec=10
+TimeoutStopSec=30
+KillSignal=SIGTERM
+
+# RAM budget (PRD NFR): the whole node must stay below 18 GB resident.
+# 24 GB RAM minus a 14 GB ceiling leaves headroom for the OS, SearXNG and
+# the SQLite page cache.
+MemoryMax=14G
+MemorySwapMax=2G
+TasksMax=512
+
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/rustforge/models
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=llama-server
+
+[Install]
+WantedBy=multi-user.target
