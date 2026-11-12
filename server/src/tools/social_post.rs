@@ -208,7 +208,7 @@ impl Tool for SocialPostTool {
                 },
                 "schedule_at": {
                     "type": "string",
-                    "description": "Optional RFC3339 timestamp for delayed publication."
+                    "description": "Optional RFC3339 timestamp for delayed publication. Unix epoch milliseconds are accepted as a number as well."
                 }
             },
             "required": ["platform", "content"]
@@ -239,8 +239,8 @@ impl Tool for SocialPostTool {
                 AppError::Tool("social_post requires a non-empty 'content' argument".to_string())
             })?;
 
-        if let Some(raw) = arguments.get("schedule_at").and_then(Value::as_str) {
-            let scheduled_for = parse_schedule_time(raw)?;
+        if let Some(raw) = schedule_argument(&arguments) {
+            let scheduled_for = parse_schedule_time(&raw)?;
             let id = memory::create_scheduled_post(
                 &self.pool,
                 platform.as_str(),
@@ -262,6 +262,26 @@ impl Tool for SocialPostTool {
             "scheduled": false,
             "result": result,
         }))
+    }
+}
+
+/// Extract the `schedule_at` argument.
+///
+/// The timestamp may be given either as a string (RFC3339 or epoch
+/// milliseconds) or as a plain JSON number of epoch milliseconds, because
+/// models emit both shapes.
+fn schedule_argument(arguments: &Value) -> Option<String> {
+    match arguments.get("schedule_at") {
+        Some(Value::String(text)) => {
+            let trimmed = text.trim();
+            if trimmed.is_empty() {
+                None
+            } else {
+                Some(trimmed.to_string())
+            }
+        }
+        Some(Value::Number(number)) => Some(number.to_string()),
+        _ => None,
     }
 }
 
