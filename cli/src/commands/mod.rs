@@ -1,5 +1,6 @@
 //! Subcommand implementations.
 
+pub mod about;
 pub mod chat;
 pub mod check;
 pub mod doctor;

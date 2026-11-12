@@ -25,6 +25,8 @@ enum Command {
     Slice(commands::slice::SliceArgs),
     /// List the models hosted by the server.
     Models(commands::models::ModelsArgs),
+    /// Show the developer, brand and ecosystem identity metadata.
+    About(commands::about::AboutArgs),
     /// Check that the server is reachable.
     Doctor(commands::doctor::DoctorArgs),
 }
@@ -39,6 +41,7 @@ async fn main() -> anyhow::Result<()> {
         Command::Check(args) => commands::check::run(args).await,
         Command::Slice(args) => commands::slice::run(args).await,
         Command::Models(args) => commands::models::run(args).await,
+        Command::About(args) => commands::about::run(args).await,
         Command::Doctor(args) => commands::doctor::run(args).await,
     }
 }

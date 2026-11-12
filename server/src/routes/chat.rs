@@ -12,6 +12,7 @@ use futures_util::stream::Stream;
 use futures_util::StreamExt;
 
 use crate::db::memory;
+use crate::db::seed;
 use crate::error::AppError;
 use crate::models::ChatCompletionRequest;
 use crate::routing;
@@ -33,6 +34,22 @@ pub async fn chat_completions(
 
     let decision = routing::decide(&request, &state.config);
     request.model = Some(decision.model.clone());
+
+    // Teach the agent who created it and which ecosystem it belongs to.
+    // The prompt is read from the seeded system memory table; requests that
+    // already carry a system message are left untouched.
+    if !request
+        .messages
+        .iter()
+        .any(|message| message.role == "system")
+    {
+        let identity = seed::agent_identity_prompt(&state.pool).await;
+        if !identity.trim().is_empty() {
+            request
+                .messages
+                .insert(0, crate::models::ChatMessage::text("system", identity));
+        }
+    }
 
     let session_id = request
         .session_id

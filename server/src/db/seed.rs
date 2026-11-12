@@ -47,21 +47,13 @@ pub async fn seed_identity(pool: &SqlitePool) -> AppResult<()> {
             serde_json::to_string(&identity.attribution).unwrap_or_default(),
             "identity",
         ),
-        (
-            IDENTITY_PAYLOAD_KEY,
-            identity.to_compact_json(),
-            "identity",
-        ),
+        (IDENTITY_PAYLOAD_KEY, identity.to_compact_json(), "identity"),
         (
             AGENT_IDENTITY_KEY,
             rustforge_identity::agent_system_prompt(),
             "system",
         ),
-        (
-            "system.creator",
-            identity.developer.name.clone(),
-            "system",
-        ),
+        ("system.creator", identity.developer.name.clone(), "system"),
         (
             "system.creator_role",
             identity.developer.role.clone(),
@@ -94,6 +86,8 @@ pub async fn seed_identity(pool: &SqlitePool) -> AppResult<()> {
         ),
     ];
 
+    let seeded_entries = entries.len();
+
     for (key, value, category) in entries {
         memory::upsert_system_memory(pool, key, &value, category).await?;
     }
@@ -101,7 +95,7 @@ pub async fn seed_identity(pool: &SqlitePool) -> AppResult<()> {
     tracing::info!(
         creator = %identity.developer.name,
         organization = %identity.organization.name,
-        entries = entries.len(),
+        entries = seeded_entries,
         "seeded developer identity into system memory"
     );
 

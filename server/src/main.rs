@@ -34,6 +34,12 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     db::run_migrations(&pool).await?;
     tracing::info!("database migrations applied");
 
+    // Seed the developer, organization and ecosystem facts into the system
+    // memory table so the autonomous agent always knows who created it.
+    if let Err(err) = db::seed::seed_identity(&pool).await {
+        tracing::warn!(error = %err, "failed to seed the developer identity into system memory");
+    }
+
     if let Some(parent) = config.image_dir.parent() {
         if !parent.as_os_str().is_empty() {
             tokio::fs::create_dir_all(parent).await.ok();

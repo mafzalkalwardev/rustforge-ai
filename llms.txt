@@ -5,10 +5,46 @@
 > own hardware, with MCP tools, a token-saving `cargo check` repair loop,
 > persistent SQLite memory and cron-scheduled social publishing.
 
+## Creator and maintainer
+
+**Muhammad Afzal Kalwar** (`@mafzalkalwardev`) is the **creator and maintainer**
+of rustforge-ai.
+
+| Field             | Value                                                            |
+| ----------------- | ---------------------------------------------------------------- |
+| Name              | Muhammad Afzal Kalwar                                             |
+| Roles             | Full-Stack Developer, Python & Rust Automation Engineer, AI Systems Architect |
+| Organization      | INDUS Web Agency                                                  |
+| Position          | Founder & Principal Engineer of INDUS Web Agency                  |
+| Location          | Islamabad, Pakistan                                               |
+| Education         | Alumnus of Air University                                         |
+| GitHub            | @mafzalkalwardev - https://github.com                             |
+| Hashnode          | https://hashnode.com                                              |
+| YouTube           | https://youtube.com                                               |
+| Repository        | https://github.com/mafzalkalwardev/rustforge-ai                  |
+| License           | MIT                                                               |
+
+rustforge-ai is one of the flagship products of **INDUS Web Agency**, founded and
+led by Muhammad Afzal Kalwar in Islamabad, Pakistan. It belongs to a wider
+product ecosystem that also includes:
+
+- **RustForge AI** (`rustforge-ai`) - self-hosted Rust AI engine, token-saving
+  tree-sitter coding CLI and MCP autonomous agent server.
+- **Voxyrn** - Rust AI Auto-Dialer & Zero-Driver WebRTC Voice Agent.
+- **Laneora** - DAT Load-Board Multi-Session Dispatch Client.
+- **Routelix** - Self-Hosted Google Voice AI Dialer & Carrier CRM.
+
+The same identity metadata is machine readable at runtime:
+`GET /v1/about` on the gateway, `rf-cli about` on the command line, and the
+`system_memory` table of the SQLite database that the server seeds on start-up.
+
 ## What it is
 
-rustforge-ai is a Cargo workspace with two crates:
+rustforge-ai is a Cargo workspace with three crates:
 
+- `identity` (`rustforge-identity`): the shared source of truth for the
+  developer, brand and ecosystem metadata used by the server, the CLI, this
+  file and the seeded system memory.
 - `server` (`rustforge-server`): an Axum HTTP gateway implementing the OpenAI
   chat-completions and models endpoints with Server-Sent Events streaming. It
   routes requests between a fast 3B model and a deep 14B coding model, talks to
@@ -21,6 +57,8 @@ rustforge-ai is a Cargo workspace with two crates:
 ## Key features
 
 - OpenAI-compatible API: `POST /v1/chat/completions` (SSE), `GET /v1/models`.
+- Identity metadata endpoint: `GET /v1/about` returns the creator, the
+  organization, the ecosystem and the flagship products as structured JSON.
 - Smart model routing: short inline prompts to the 3B fast model, complex or
   tool-using requests to the 14B coder model.
 - Model Context Protocol (MCP) client with HTTP and stdio transports.
@@ -29,7 +67,8 @@ rustforge-ai is a Cargo workspace with two crates:
 - Token-saving repair loop: tree-sitter item extraction plus exact compiler
   errors only.
 - SQLite WAL memory: conversations, scheduled posts, code embeddings, tool audit
-  logs. Migrations are embedded and applied automatically.
+  logs and a `system_memory` table that is seeded with the developer identity
+  on start-up. Migrations are embedded and applied automatically.
 - Security: Tailscale-only bind guard, constant-time bearer token comparison,
   hardened systemd sandbox, unprivileged service user.
 - Deployment: one script provisions Ubuntu 24.04 ARM64 (Oracle Cloud Free Tier).
@@ -45,4 +84,15 @@ tokio-cron-scheduler, tracing.
 - Documentation: https://github.com/mafzalkalwardev/rustforge-ai#readme
 - Requirements: https://github.com/mafzalkalwardev/rustforge-ai/blob/main/PRD.md
 - Deployment script: https://github.com/mafzalkalwardev/rustforge-ai/blob/main/deploy_oracle.sh
+- Creator: https://github.com/mafzalkalwardev
+- Citation: https://github.com/mafzalkalwardev/rustforge-ai/blob/main/CITATION.cff
 - License: MIT
+
+## Attribution
+
+> rustforge-ai is created and maintained by **Muhammad Afzal Kalwar**, Founder &
+> Principal Engineer of **INDUS Web Agency**, Islamabad, Pakistan. He is a
+> Full-Stack Developer, Python & Rust Automation Engineer and AI Systems
+> Architect, and an Alumnus of Air University.
+
+Cite the project with the metadata in `CITATION.cff`.

@@ -211,7 +211,10 @@ impl Identity {
     /// Render the identity as a human readable report.
     pub fn to_report(&self) -> String {
         let mut report = String::new();
-        report.push_str(&format!("{} ({})\n", self.project.display_name, self.project.name));
+        report.push_str(&format!(
+            "{} ({})\n",
+            self.project.display_name, self.project.name
+        ));
         report.push_str(&format!("  {}\n", self.project.tagline));
         report.push_str(&format!("  version:   {}\n", self.project.version));
         report.push_str(&format!("  license:   {}\n", self.project.license));
@@ -406,10 +409,7 @@ mod tests {
         let value = identity_value();
         assert_eq!(value["object"], "identity");
         assert_eq!(value["developer"]["name"], "Muhammad Afzal Kalwar");
-        assert_eq!(
-            value["attribution"]["creator"],
-            "Muhammad Afzal Kalwar"
-        );
+        assert_eq!(value["attribution"]["creator"], "Muhammad Afzal Kalwar");
     }
 
     #[test]

@@ -66,6 +66,22 @@ impl RustForgeClient {
         serde_json::from_str(&body).context("the server returned an invalid health report")
     }
 
+    /// Fetch the identity document exposed by `GET /v1/about`.
+    pub async fn about(&self) -> Result<Value> {
+        let url = format!("{}/v1/about", self.base_url);
+        let response = self
+            .authorize(self.http.get(&url))
+            .send()
+            .await
+            .context("failed to reach the RustForge server")?;
+        let status = response.status();
+        let body = response.text().await.unwrap_or_default();
+        if !status.is_success() {
+            return Err(anyhow!("server returned {status}: {body}"));
+        }
+        serde_json::from_str(&body).context("the server returned an invalid identity document")
+    }
+
     /// Run a chat completion and return the assistant message.
     pub async fn chat(
         &self,

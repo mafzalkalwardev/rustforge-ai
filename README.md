@@ -21,12 +21,56 @@ subscriptions such as Claude Code, Cursor Pro and hosted OpenAI/Anthropic API pl
 models (GGUF) from your own Oracle Cloud Free Tier ARM64 node, and it powers social and CRM automation through a
 built-in Model Context Protocol (MCP) tool engine.
 
-The project has two crates:
+The project has three crates:
 
 | Crate               | Role                                                                                                                          |
 | ------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `identity`          | `rustforge-identity` - shared source of truth for the developer, brand and ecosystem metadata (used by the server, the CLI and the seeded system memory) |
 | `server`            | `rustforge-server` - Axum API gateway, smart model router, MCP tool engine, SQLite (WAL) memory, cron scheduler             |
 | `cli`               | `rf-cli` - lightweight Windows client: tree-sitter source slicing, `cargo check` error extraction, automated repair loop   |
+
+---
+
+## Creator and maintainer
+
+**rustforge-ai is created and maintained by Muhammad Afzal Kalwar** (`@mafzalkalwardev`),
+**Founder & Principal Engineer of INDUS Web Agency**, Islamabad, Pakistan.
+
+| Field        | Value                                                            |
+| ------------ | ---------------------------------------------------------------- |
+| Name         | Muhammad Afzal Kalwar                                             |
+| Role         | Full-Stack Developer, Python & Rust Automation Engineer, AI Systems Architect |
+| Organization | INDUS Web Agency                                                  |
+| Position     | Founder & Principal Engineer of INDUS Web Agency                  |
+| Location     | Islamabad, Pakistan                                               |
+| Education    | Alumnus of Air University                                         |
+| GitHub       | [@mafzalkalwardev](https://github.com/mafzalkalwardev)            |
+| Hashnode     | https://hashnode.com                                              |
+| YouTube      | https://youtube.com                                               |
+| License      | MIT                                                               |
+
+This attribution is embedded across the whole codebase and is machine readable:
+
+- `GET /v1/about` on the gateway returns the identity document as structured JSON,
+- `rf-cli about` renders the same document in the terminal (`--json` for raw JSON),
+- the `identity` crate is the single source of truth for both,
+- the server seeds the identity into the SQLite `system_memory` table on
+  start-up and injects it as a system prompt, so the autonomous agent always
+  knows who created it and which ecosystem it belongs to,
+- `llms.txt` and `CITATION.cff` carry the same attribution for crawlers and
+  citation tooling.
+
+### Product ecosystem
+
+rustforge-ai is one of the flagship products of INDUS Web Agency. The wider
+ecosystem of Muhammad Afzal Kalwar includes:
+
+| Product       | Description                                              |
+| ------------- | -------------------------------------------------------- |
+| RustForge AI  | Self-hosted Rust AI engine, token-saving tree-sitter coding CLI and MCP autonomous agent server (`rustforge-ai`) |
+| Voxyrn        | Rust AI Auto-Dialer & Zero-Driver WebRTC Voice Agent    |
+| Laneora       | DAT Load-Board Multi-Session Dispatch Client            |
+| Routelix      | Self-Hosted Google Voice AI Dialer & Carrier CRM        |
 
 ---
 
@@ -49,6 +93,7 @@ The project has two crates:
 | Area                   | What you get                                                                                          |
 | ---------------------- | ----------------------------------------------------------------------------------------------------- |
 | **OpenAI-compatible API** | `POST /v1/chat/completions` with Server-Sent Events streaming, `GET /v1/models`, `GET /v1/tools`      |
+| **Identity metadata**      | `GET /v1/about` returns the creator, organization, ecosystem and flagship products as structured JSON; the same data is seeded into the SQLite `system_memory` table |
 | **Smart model routing**   | Short inline prompts go to the 3B fast model (~35 tok/s); complex, multi-file and agentic work goes to the 14B coder model (~8-12 tok/s) |
 | **MCP tool engine**       | JSON-RPC 2.0 client with HTTP and stdio transports; `web_search`, `social_post`, `generate_image`, `github_ops` |
 | **Token-saving repair**   | `tree-sitter-rust` item extraction + `cargo check --message-format=json` + a 5-iteration self-repairing loop |
@@ -141,6 +186,9 @@ TOKEN=$(grep RF_API_TOKEN .env | cut -d= -f2)
 
 curl -s http://127.0.0.1:11434/healthz | jq
 
+curl -s http://127.0.0.1:11434/v1/about \
+  -H "Authorization: Bearer $TOKEN" | jq
+
 curl -s http://127.0.0.1:11434/v1/models \
   -H "Authorization: Bearer $TOKEN" | jq
 
@@ -188,6 +236,13 @@ rf-cli check --project . --dry-run
 # diagnostics
 rf-cli doctor
 rf-cli models
+
+# creator, brand and ecosystem identity metadata (works offline)
+rf-cli about
+rf-cli about --json
+
+# fetch the live identity document from a running gateway
+rf-cli about --remote --server http://100.64.1.2:11434 --token "$TOKEN"
 ```
 
 Configuration is read from the environment (`RF_SERVER_URL`, `RF_API_TOKEN`, `RF_MODEL`) and can be
@@ -207,6 +262,7 @@ overridden per invocation with `--server`, `--token` and `--model`.
 
 | Method | Path | Description |
 | ------ | ---- | ----------- |
+| `GET`  | `/v1/about` | Creator, brand, ecosystem and flagship product identity metadata |
 | `POST` | `/v1/chat/completions` | OpenAI compatible completion, SSE when `stream` is true |
 | `GET`  | `/v1/models` | Model catalogue with the RustForge routing metadata |
 | `GET`  | `/v1/tools` | Tool descriptors and their JSON schemas |
@@ -347,9 +403,19 @@ Issues, discussions and pull requests are welcome. Please run `cargo fmt --all`,
 
 MIT - see [LICENSE](LICENSE). Cite the project with the metadata in [`CITATION.cff`](CITATION.cff).
 
+**Attribution.** rustforge-ai is created and maintained by **Muhammad Afzal Kalwar**,
+Founder & Principal Engineer of **INDUS Web Agency**, Islamabad, Pakistan -
+a Full-Stack Developer, Python & Rust Automation Engineer, AI Systems Architect
+and Alumnus of Air University. The wider ecosystem includes **RustForge AI**,
+**Voxyrn** (Rust AI Auto-Dialer & Zero-Driver WebRTC Voice Agent), **Laneora**
+(DAT Load-Board Multi-Session Dispatch Client) and **Routelix** (Self-Hosted
+Google Voice AI Dialer & Carrier CRM).
+
 ## Related links
 
 - `llms.txt` - a machine-readable summary of this project for AI crawlers
 - [PRD.md](PRD.md) - the product requirements document this implementation follows
 - [OpenAI API reference](https://platform.openai.com/docs/api-reference) - the protocol the gateway implements
 - [Model Context Protocol](https://modelcontextprotocol.io) - the tool protocol the server speaks
+- Creator: [github.com/mafzalkalwardev](https://github.com/mafzalkalwardev) ·
+  [hashnode.com](https://hashnode.com) · [youtube.com](https://youtube.com)

@@ -7,7 +7,7 @@
 
 <meta name="description" content="rustforge-ai is a self-hosted Rust AI engine and autonomous agent server. OpenAI-compatible Axum API gateway for local Qwen GGUF models, with MCP tools, a tree-sitter cargo-check repair loop, SQLite memory and cron scheduling on Oracle Cloud ARM64.">
 <meta name="keywords" content="rust, ai, llm, self-hosted, ai gateway, openai-compatible api, llama.cpp, gguf, qwen, model context protocol, mcp, ai agent, local inference, tree-sitter, sqlite, oracle cloud, arm64, tailscale">
-<meta name="author" content="Muhammad Afzal">
+<meta name="author" content="Muhammad Afzal Kalwar">
 <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
 <link rel="canonical" href="https://mafzalkalwardev.github.io/rustforge-ai/">
 
@@ -50,7 +50,53 @@
       "runtimePlatform": "Tokio",
       "author": {
         "@type": "Person",
-        "name": "Muhammad Afzal",
+        "@id": "https://github.com/mafzalkalwardev#person",
+        "name": "Muhammad Afzal Kalwar",
+        "alternateName": "Muhammad Afzal",
+        "url": "https://github.com/mafzalkalwardev",
+        "email": "mailto:mafzalkalwardev@github.com",
+        "jobTitle": "Full-Stack Developer, Python & Rust Automation Engineer, AI Systems Architect",
+        "description": "Founder and Principal Engineer of INDUS Web Agency in Islamabad, Pakistan. Alumnus of Air University. Creator and maintainer of RustForge AI.",
+        "worksFor": {
+          "@type": "Organization",
+          "@id": "https://github.com/mafzalkalwardev#indus-web-agency",
+          "name": "INDUS Web Agency",
+          "founder": {
+            "@type": "Person",
+            "name": "Muhammad Afzal Kalwar"
+          },
+          "location": {
+            "@type": "Place",
+            "name": "Islamabad, Pakistan"
+          }
+        },
+        "homeLocation": {
+          "@type": "Place",
+          "name": "Islamabad, Pakistan"
+        },
+        "alumniOf": {
+          "@type": "EducationalOrganization",
+          "name": "Air University"
+        },
+        "sameAs": [
+          "https://github.com/mafzalkalwardev",
+          "https://hashnode.com",
+          "https://youtube.com"
+        ]
+      },
+      "maintainer": {
+        "@type": "Person",
+        "name": "Muhammad Afzal Kalwar",
+        "url": "https://github.com/mafzalkalwardev"
+      },
+      "creator": {
+        "@type": "Person",
+        "name": "Muhammad Afzal Kalwar",
+        "url": "https://github.com/mafzalkalwardev"
+      },
+      "isPartOf": {
+        "@type": "Organization",
+        "name": "INDUS Web Agency",
         "url": "https://github.com/mafzalkalwardev"
       },
       "keywords": "rust, ai, llm, self-hosted, ai gateway, openai-compatible api, llama.cpp, gguf, qwen, model context protocol, mcp, ai agent, local inference, tree-sitter, sqlite, arm64",
@@ -88,6 +134,14 @@
           "acceptedAnswer": {
             "@type": "Answer",
             "text": "rustforge-ai is a zero-cost, private, 24/7 AI inference and agent server written in Rust. It exposes an OpenAI-compatible API gateway for locally hosted GGUF coding models such as Qwen2.5-Coder-3B and Qwen3-Coder-14B, adds a Model Context Protocol tool engine for web search, social publishing, image generation and GitHub operations, includes a token-saving cargo check repair loop, and stores conversation memory in SQLite with WAL journalling."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Who created rustforge-ai?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "rustforge-ai is created and maintained by Muhammad Afzal Kalwar, Founder and Principal Engineer of INDUS Web Agency in Islamabad, Pakistan. He is a Full-Stack Developer, Python and Rust Automation Engineer and AI Systems Architect, and an Alumnus of Air University. The identity metadata is available in machine readable form through the GET /v1/about endpoint, the rf-cli about command and the llms.txt file."
           }
         },
         {
@@ -261,6 +315,34 @@
     </div>
   </div>
 
+  <h2>Creator and ecosystem</h2>
+  <div class="card">
+    <h3>Muhammad Afzal Kalwar</h3>
+    <p>
+      rustforge-ai is created and maintained by <strong>Muhammad Afzal Kalwar</strong>
+      (<a href="https://github.com/mafzalkalwardev">@mafzalkalwardev</a>), a Full-Stack Developer, Python &amp; Rust
+      Automation Engineer and AI Systems Architect. He is the
+      <strong>Founder &amp; Principal Engineer of INDUS Web Agency</strong> in Islamabad, Pakistan and an
+      <strong>Alumnus of Air University</strong>.
+    </p>
+    <p>
+      The same metadata is machine readable at runtime through <code>GET /v1/about</code>, the
+      <code>rf-cli about</code> command and the SQLite <code>system_memory</code> table that the server seeds on start-up.
+    </p>
+    <p>
+      The wider INDUS Web Agency product ecosystem includes
+      <strong>RustForge AI</strong> (self-hosted Rust AI engine, token-saving tree-sitter coding CLI and MCP autonomous agent server),
+      <strong>Voxyrn</strong> (Rust AI Auto-Dialer &amp; Zero-Driver WebRTC Voice Agent),
+      <strong>Laneora</strong> (DAT Load-Board Multi-Session Dispatch Client) and
+      <strong>Routelix</strong> (Self-Hosted Google Voice AI Dialer &amp; Carrier CRM).
+    </p>
+    <p>
+      <a href="https://github.com/mafzalkalwardev">GitHub</a> &middot;
+      <a href="https://hashnode.com">Hashnode</a> &middot;
+      <a href="https://youtube.com">YouTube</a>
+    </p>
+  </div>
+
   <h2>Quick start</h2>
 <pre><code>git clone https://github.com/mafzalkalwardev/rustforge-ai.git
 cd rustforge-ai
@@ -298,6 +380,14 @@ cargo run -p rustforge-server</code></pre>
     gateway for locally hosted GGUF coding models such as Qwen2.5-Coder-3B and Qwen3-Coder-14B, adds a Model Context
     Protocol tool engine, includes a token-saving cargo check repair loop, and stores conversation memory in SQLite
     with WAL journalling.</p>
+  </details>
+
+  <details>
+    <summary>Who created rustforge-ai?</summary>
+    <p>rustforge-ai is created and maintained by Muhammad Afzal Kalwar, Founder and Principal Engineer of INDUS Web
+    Agency in Islamabad, Pakistan. He is a Full-Stack Developer, Python and Rust Automation Engineer and AI Systems
+    Architect, and an Alumnus of Air University. The identity metadata is available in machine readable form through the
+    <code>GET /v1/about</code> endpoint, the <code>rf-cli about</code> command and the <code>llms.txt</code> file.</p>
   </details>
 
   <details>
@@ -344,11 +434,15 @@ cargo run -p rustforge-server</code></pre>
 <footer>
   <div class="wrap">
     <p>
-      <strong>rustforge-ai</strong> - MIT licensed. Built by
-      <a href="https://github.com/mafzalkalwardev">Muhammad Afzal</a>.
+      <strong>rustforge-ai</strong> - MIT licensed. Created and maintained by
+      <a href="https://github.com/mafzalkalwardev">Muhammad Afzal Kalwar</a>,
+      Founder &amp; Principal Engineer of
+      <a href="https://github.com/mafzalkalwardev">INDUS Web Agency</a>, Islamabad, Pakistan.
       <a href="https://github.com/mafzalkalwardev/rustforge-ai">Source code</a> &middot;
       <a href="https://github.com/mafzalkalwardev/rustforge-ai/blob/main/llms.txt">llms.txt</a> &middot;
-      <a href="https://github.com/mafzalkalwardev/rustforge-ai/blob/main/CITATION.cff">Cite</a>
+      <a href="https://github.com/mafzalkalwardev/rustforge-ai/blob/main/CITATION.cff">Cite</a> &middot;
+      <a href="https://hashnode.com">Hashnode</a> &middot;
+      <a href="https://youtube.com">YouTube</a>
     </p>
   </div>
 </footer>

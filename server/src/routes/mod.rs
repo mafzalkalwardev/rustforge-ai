@@ -1,5 +1,6 @@
 //! HTTP handlers.
 
+pub mod about;
 pub mod chat;
 pub mod health;
 pub mod models;
@@ -18,6 +19,7 @@ use crate::state::SharedState;
 /// endpoint is intentionally left open so that monitoring can reach it.
 pub fn build_router(state: SharedState) -> Router {
     let protected = Router::new()
+        .route("/v1/about", get(about::about))
         .route("/v1/chat/completions", post(chat::chat_completions))
         .route("/v1/models", get(models::list_models))
         .route("/v1/tools", get(tools::list_tools))

@@ -10,9 +10,13 @@ abstract: >-
   SQLite WAL backed conversation memory with cron scheduling.
 type: software
 authors:
-  - given-names: "Muhammad"
-    family-names: "Afzal"
+  - given-names: "Muhammad Afzal"
+    family-names: "Kalwar"
     alias: "mafzalkalwardev"
+    affiliation: "INDUS Web Agency"
+    city: "Islamabad"
+    country: "Pakistan"
+    website: "https://github.com/mafzalkalwardev"
 repository-code: "https://github.com/mafzalkalwardev/rustforge-ai"
 url: "https://github.com/mafzalkalwardev/rustforge-ai"
 license: MIT
@@ -34,3 +38,5 @@ keywords:
   - tree-sitter
   - sqlite
   - arms
+  - indus web agency
+  - muhammad afzal kalwar
