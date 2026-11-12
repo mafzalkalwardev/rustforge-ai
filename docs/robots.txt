@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://mafzalkalwardev.github.io/rustforge-ai/sitemap.xml
