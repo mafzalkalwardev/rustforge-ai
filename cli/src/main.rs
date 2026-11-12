@@ -1,7 +1,7 @@
 ﻿//! RustForge AI command line client entry point.
 
-use clap::{Parser, Subcommand};
-use rf_cli::commands;
+use clap::{CommandFactory, Parser, Subcommand};
+use rf_cli::{banner, commands};
 
 #[derive(Parser, Debug)]
 #[command(
@@ -12,7 +12,7 @@ use rf_cli::commands;
 )]
 struct Cli {
     #[command(subcommand)]
-    command: Command,
+    command: Option<Command>,
 }
 
 #[derive(Subcommand, Debug)]
@@ -36,7 +36,17 @@ async fn main() -> anyhow::Result<()> {
     let _ = dotenvy::dotenv();
 
     let cli = Cli::parse();
-    match cli.command {
+
+    // Without a subcommand the client shows its banner and the help text.
+    let Some(command) = cli.command else {
+        banner::print_banner();
+        println!();
+        Cli::command().print_help()?;
+        println!();
+        return Ok(());
+    };
+
+    match command {
         Command::Chat(args) => commands::chat::run(args).await,
         Command::Check(args) => commands::check::run(args).await,
         Command::Slice(args) => commands::slice::run(args).await,

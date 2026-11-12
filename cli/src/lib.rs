@@ -7,6 +7,7 @@
 //! * [`repair`]    - the token saving repair loop (FR-2).
 //! * [`client`]    - OpenAI compatible client for the RustForge gateway.
 
+pub mod banner;
 pub mod cargo_check;
 pub mod client;
 pub mod commands;

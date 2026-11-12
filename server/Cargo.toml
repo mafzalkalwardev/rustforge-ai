@@ -39,3 +39,7 @@ futures-util.workspace = true
 bytes.workspace = true
 dotenvy.workspace = true
 rustforge-identity.workspace = true
+
+# Embeds the RustForge icon and version information into the Windows binary.
+[target.'cfg(target_os = "windows")'.build-dependencies]
+winres = "0.1"

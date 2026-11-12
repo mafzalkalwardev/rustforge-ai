@@ -46,6 +46,10 @@ pub async fn run(args: AboutArgs) -> Result<()> {
     if args.json {
         println!("{}", identity.to_json());
     } else {
+        // The banner is only shown for the human readable report so that the
+        // JSON output stays machine readable.
+        crate::banner::print_banner();
+        println!();
         println!("{}", identity.to_report());
     }
 

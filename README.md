@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/logo.jpg" alt="RustForge AI logo" width="180">
+</p>
+
 # rustforge-ai
 
 > **Self-hosted Rust AI engine and autonomous agent server.** An OpenAI-compatible API gateway in Rust that runs
