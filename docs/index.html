@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>rustforge-ai - Self-Hosted Rust AI Engine &amp; Autonomous Agent Server</title>
+
+<meta name="description" content="rustforge-ai is a self-hosted Rust AI engine and autonomous agent server. OpenAI-compatible Axum API gateway for local Qwen GGUF models, with MCP tools, a tree-sitter cargo-check repair loop, SQLite memory and cron scheduling on Oracle Cloud ARM64.">
+<meta name="keywords" content="rust, ai, llm, self-hosted, ai gateway, openai-compatible api, llama.cpp, gguf, qwen, model context protocol, mcp, ai agent, local inference, tree-sitter, sqlite, oracle cloud, arm64, tailscale">
+<meta name="author" content="Muhammad Afzal">
+<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+<link rel="canonical" href="https://mafzalkalwardev.github.io/rustforge-ai/">
+
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="rustforge-ai">
+<meta property="og:title" content="rustforge-ai - Self-Hosted Rust AI Engine &amp; Autonomous Agent Server">
+<meta property="og:description" content="OpenAI-compatible Rust API gateway for local GGUF coding models, with MCP tools, a token-saving cargo-check repair loop and SQLite memory. Zero cost on Oracle Cloud Free Tier ARM64.">
+<meta property="og:url" content="https://mafzalkalwardev.github.io/rustforge-ai/">
+<meta property="og:image" content="https://github.com/mafzalkalwardev/rustforge-ai/blob/main/.github/social-preview.png?raw=true">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="rustforge-ai - self-hosted Rust AI engine">
+
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="rustforge-ai - Self-Hosted Rust AI Engine">
+<meta name="twitter:description" content="OpenAI-compatible Rust API gateway for local GGUF coding models with MCP tools and a token-saving cargo-check repair loop.">
+<meta name="twitter:image" content="https://github.com/mafzalkalwardev/rustforge-ai/blob/main/.github/social-preview.png?raw=true">
+
+<link rel="icon" href="https://github.com/mafzalkalwardev/rustforge-ai/blob/main/.github/social-preview.png?raw=true">
+<link rel="alternate" type="text/plain" href="https://github.com/mafzalkalwardev/rustforge-ai/blob/main/llms.txt" title="llms.txt">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "SoftwareApplication",
+      "@id": "https://github.com/mafzalkalwardev/rustforge-ai#software",
+      "name": "rustforge-ai",
+      "alternateName": "RustForge AI",
+      "description": "Self-hosted Rust AI engine and autonomous agent server. An OpenAI-compatible API gateway for local GGUF coding models with Model Context Protocol tools, a token-saving cargo check repair loop, SQLite WAL memory and cron scheduling.",
+      "url": "https://github.com/mafzalkalwardev/rustforge-ai",
+      "codeRepository": "https://github.com/mafzalkalwardev/rustforge-ai",
+      "downloadUrl": "https://github.com/mafzalkalwardev/rustforge-ai/archive/refs/heads/main.zip",
+      "license": "https://opensource.org/licenses/MIT",
+      "applicationCategory": "DeveloperApplication",
+      "applicationSubCategory": "AI inference server",
+      "operatingSystem": "Ubuntu 24.04, Windows 11, Linux",
+      "programmingLanguage": "Rust",
+      "runtimePlatform": "Tokio",
+      "author": {
+        "@type": "Person",
+        "name": "Muhammad Afzal",
+        "url": "https://github.com/mafzalkalwardev"
+      },
+      "keywords": "rust, ai, llm, self-hosted, ai gateway, openai-compatible api, llama.cpp, gguf, qwen, model context protocol, mcp, ai agent, local inference, tree-sitter, sqlite, arm64",
+      "softwareVersion": "0.1.0",
+      "isAccessibleForFree": true,
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      },
+      "featureList": [
+        "OpenAI-compatible /v1/chat/completions endpoint with SSE streaming",
+        "Smart routing between a fast 3B and a deep 14B coding model",
+        "Model Context Protocol client with HTTP and stdio transports",
+        "Tools: web search, social posting, image generation, GitHub operations",
+        "Tree-sitter based token-saving cargo check repair loop",
+        "SQLite WAL conversation memory with embedded migrations",
+        "Cron scheduler for automated social publishing",
+        "Tailscale-only bind guard and bearer token authentication"
+      ],
+      "softwareRequirements": "Rust 1.85 or newer; llama.cpp with a GGUF model; Ubuntu 24.04 ARM64 recommended",
+      "about": {
+        "@type": "Thing",
+        "name": "Local large language model inference",
+        "description": "Running open-weight coding models on private, self-hosted infrastructure instead of a hosted API."
+      }
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://github.com/mafzalkalwardev/rustforge-ai#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "What is rustforge-ai?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "rustforge-ai is a zero-cost, private, 24/7 AI inference and agent server written in Rust. It exposes an OpenAI-compatible API gateway for locally hosted GGUF coding models such as Qwen2.5-Coder-3B and Qwen3-Coder-14B, adds a Model Context Protocol tool engine for web search, social publishing, image generation and GitHub operations, includes a token-saving cargo check repair loop, and stores conversation memory in SQLite with WAL journalling."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is rustforge-ai free to run?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. The intended deployment is Oracle Cloud Always Free, which provides a 4 OCPU aarch64 Ampere A1 instance with 24 GB of RAM at no cost, combined with open-weight GGUF models. There is no per-token billing because inference runs on your own hardware."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does rustforge-ai work with Cursor, OpenCode and Cline?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. The gateway implements the OpenAI chat-completions and models endpoints with Server-Sent Events streaming, so any client that speaks the OpenAI protocol can connect by setting its base URL to the gateway address and supplying the bearer token."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does rustforge-ai need a GPU?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. On an aarch64 Ampere A1 the models run on the CPU using ARM NEON instructions, which is precisely what makes the free Oracle Cloud tier viable. A GPU is optional, not required."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Which models does rustforge-ai support?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Any GGUF model that llama.cpp can load. The default pairing is Qwen2.5-Coder-3B for fast inline completions and Qwen3-Coder-14B for deep code reasoning and agentic tasks. Both model identifiers are configurable through environment variables."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How does the token-saving repair loop work?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "The client runs cargo check with JSON message output locally, discards every warning, locates the failing struct or function with tree-sitter-rust and sends only that item together with the exact compiler error to the server. The corrected item returned by the model is validated by re-parsing the whole file with tree-sitter before it is written back, and the loop repeats at most five times."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can the server be reached from the public internet?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Not by default. The gateway refuses to bind a publicly routable address and requires a bearer token on every API route, and the deployment script restricts the listening port to the Tailscale address range 100.64.0.0/10."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Which databases and external services does it need?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Only SQLite, which is embedded and used in WAL mode with migrations bundled into the binary, so no database server is required. An optional SearXNG container provides web search, and the llama.cpp server provides inference."
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+
+<style>
+  :root {
+    --bg: #0a0e1a;
+    --panel: #111827;
+    --line: #1f2a3c;
+    --text: #e6ecf7;
+    --muted: #9db0cc;
+    --accent: #67e8f9;
+    --amber: #fbbf24;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.65 "Segoe UI", system-ui, -apple-system, sans-serif;
+  }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 0 22px; }
+  header { border-bottom: 1px solid var(--line); padding: 64px 0 52px; }
+  .eyebrow { color: var(--accent); font-family: Consolas, ui-monospace, monospace; font-size: 14px; letter-spacing: .04em; margin: 0 0 10px; }
+  h1 { font-size: 46px; line-height: 1.12; margin: 0 0 16px; letter-spacing: -.02em; }
+  .lede { color: var(--muted); font-size: 19px; max-width: 72ch; margin: 0 0 26px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 12px; }
+  .btn {
+    display: inline-block; padding: 11px 20px; border-radius: 8px; text-decoration: none;
+    font-weight: 600; font-size: 15px; border: 1px solid var(--line); color: var(--text);
+  }
+  .btn.primary { background: var(--accent); color: #04202a; border-color: var(--accent); }
+  h2 { font-size: 27px; margin: 52px 0 14px; letter-spacing: -.01em; }
+  h3 { font-size: 18px; margin: 26px 0 8px; }
+  p { color: var(--muted); }
+  .grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); margin-top: 18px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; }
+  .card h3 { margin-top: 0; }
+  .card p { margin-bottom: 0; font-size: 15px; }
+  pre {
+    background: #0d1220; border: 1px solid var(--line); border-radius: 12px;
+    padding: 18px; overflow-x: auto; color: #cfe3ff; font-family: Consolas, ui-monospace, monospace; font-size: 13.5px;
+  }
+  code { font-family: Consolas, ui-monospace, monospace; color: var(--accent); }
+  pre code { color: inherit; }
+  table { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 15px; }
+  th, td { text-align: left; padding: 11px 12px; border-bottom: 1px solid var(--line); }
+  th { color: var(--text); }
+  td { color: var(--muted); }
+  details { border: 1px solid var(--line); border-radius: 10px; padding: 14px 18px; margin-bottom: 10px; background: var(--panel); }
+  summary { cursor: pointer; font-weight: 600; }
+  details p { margin-bottom: 0; }
+  footer { border-top: 1px solid var(--line); margin-top: 64px; padding: 30px 0 60px; font-size: 14px; color: var(--muted); }
+  footer a { color: var(--accent); }
+  .tags { margin-top: 22px; display: flex; flex-wrap: wrap; gap: 8px; }
+  .tag { font-family: Consolas, monospace; font-size: 12.5px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 4px 11px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <p class="eyebrow">self-hosted rust ai</p>
+    <h1>rustforge-ai</h1>
+    <p class="lede">
+      A self-hosted Rust AI engine and autonomous agent server. It exposes an OpenAI-compatible API gateway for
+      local GGUF coding models, adds Model Context Protocol tools for web search, social publishing, image generation
+      and GitHub operations, and ships a token-saving <code>cargo check</code> repair loop - all on hardware you own.
+    </p>
+    <div class="actions">
+      <a class="btn primary" href="https://github.com/mafzalkalwardev/rustforge-ai">View on GitHub</a>
+      <a class="btn" href="https://github.com/mafzalkalwardev/rustforge-ai#quick-start">Quick start</a>
+      <a class="btn" href="https://github.com/mafzalkalwardev/rustforge-ai/blob/main/PRD.md">Read the PRD</a>
+    </div>
+    <div class="tags">
+      <span class="tag">rust</span><span class="tag">llm</span><span class="tag">self-hosted</span>
+      <span class="tag">openai-compatible</span><span class="tag">llama.cpp</span><span class="tag">gguf</span>
+      <span class="tag">qwen</span><span class="tag">model-context-protocol</span><span class="tag">ai-agent</span>
+      <span class="tag">tree-sitter</span><span class="tag">sqlite</span><span class="tag">arm64</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <h2>What it does</h2>
+  <div class="grid">
+    <div class="card">
+      <h3>OpenAI-compatible gateway</h3>
+      <p><code>POST /v1/chat/completions</code> with SSE streaming and <code>GET /v1/models</code>. Cursor, OpenCode, Cline and Open WebUI connect with a base URL and a bearer token.</p>
+    </div>
+    <div class="card">
+      <h3>Smart model routing</h3>
+      <p>Short inline prompts hit the fast 3B coder model; large, multi-file or tool-using requests are routed to the deep 14B model.</p>
+    </div>
+    <div class="card">
+      <h3>MCP tool engine</h3>
+      <p>A JSON-RPC 2.0 MCP client with HTTP and stdio transports, plus built-in web search, social posting, image generation and GitHub tools.</p>
+    </div>
+    <div class="card">
+      <h3>Token-saving repair loop</h3>
+      <p><code>rf-cli</code> extracts only the failing item with tree-sitter and sends only exact compiler errors, then applies and re-verifies the fix.</p>
+    </div>
+    <div class="card">
+      <h3>Persistent memory</h3>
+      <p>SQLite in WAL mode stores conversations, scheduled posts, code embeddings and a tool audit log. Migrations are embedded and applied on start-up.</p>
+    </div>
+    <div class="card">
+      <h3>Scheduled automation</h3>
+      <p>A cron scheduler publishes queued updates to X, LinkedIn and Telegram without any third-party API fee for scheduling.</p>
+    </div>
+  </div>
+
+  <h2>Quick start</h2>
+<pre><code>git clone https://github.com/mafzalkalwardev/rustforge-ai.git
+cd rustforge-ai
+cargo build --release --workspace
+
+cp .env.example .env      # set RF_API_TOKEN
+cargo run -p rustforge-server</code></pre>
+
+  <h3>Deploy to Oracle Cloud Free Tier (Ubuntu 24.04, ARM64)</h3>
+<pre><code>sudo ./deploy_oracle.sh \
+    --bind 100.64.0.1:11434 \
+    --model-url https://huggingface.co/.../qwen3-coder-14b-q4_k_m.gguf</code></pre>
+
+  <h2>System layout</h2>
+<pre><code>[Windows 11 ThinkPad T15]                     [Oracle Free VPS - ARM64 / 24 GB RAM]
+  |-- Cursor / OpenCode / VS Code --Tailscale--&gt;  |-- Rust Axum API Gateway (:11434)
+  |-- rf-cli (local cargo runner) &lt;-SSE/JSON-----  |-- Dual-model GGUF engine (llama.cpp, NEON)
+                                                    |-- MCP connector and tool engine
+                                                    `-- SQLite WAL memory and cron scheduler</code></pre>
+
+  <h2>Resource budget</h2>
+  <table>
+    <tr><th>Component</th><th>Memory ceiling</th><th>Notes</th></tr>
+    <tr><td><code>rustforge-server</code></td><td>1 GB</td><td>Axum plus SQLite, enforced by systemd</td></tr>
+    <tr><td><code>llama-server</code> (14B Q4)</td><td>14 GB</td><td>CPU inference with ARM NEON</td></tr>
+    <tr><td>SearXNG and OS</td><td>~6 GB</td><td>Keeps the node inside the 18 GB PRD budget</td></tr>
+    <tr><td><code>rf-cli</code> on Windows</td><td>&lt; 20 MB RSS</td><td>Single binary, no local model</td></tr>
+  </table>
+
+  <h2>Frequently asked questions</h2>
+
+  <details>
+    <summary>What is rustforge-ai?</summary>
+    <p>A zero-cost, private, 24/7 AI inference and agent server written in Rust. It exposes an OpenAI-compatible API
+    gateway for locally hosted GGUF coding models such as Qwen2.5-Coder-3B and Qwen3-Coder-14B, adds a Model Context
+    Protocol tool engine, includes a token-saving cargo check repair loop, and stores conversation memory in SQLite
+    with WAL journalling.</p>
+  </details>
+
+  <details>
+    <summary>Is rustforge-ai free to run?</summary>
+    <p>Yes. The intended deployment is Oracle Cloud Always Free - a 4 OCPU aarch64 Ampere A1 instance with 24 GB of RAM
+    at no cost - combined with open-weight GGUF models. There is no per-token billing because inference runs on your
+    own hardware.</p>
+  </details>
+
+  <details>
+    <summary>Does it work with Cursor, OpenCode and Cline?</summary>
+    <p>Yes. The gateway implements the OpenAI chat-completions and models endpoints with Server-Sent Events streaming,
+    so any client that speaks the OpenAI protocol can connect by setting its base URL and bearer token.</p>
+  </details>
+
+  <details>
+    <summary>Does it need a GPU?</summary>
+    <p>No. On aarch64 Ampere A1 the models run on the CPU using ARM NEON instructions, which is exactly what makes the
+    free tier viable. A GPU is optional, not required.</p>
+  </details>
+
+  <details>
+    <summary>How does the token-saving repair loop work?</summary>
+    <p>The client runs <code>cargo check --message-format=json</code> locally, discards every warning, locates the
+    failing struct or function with tree-sitter-rust and sends only that item plus the exact compiler error. The
+    corrected item is validated by re-parsing the whole file with tree-sitter before it is written back, and the loop
+    repeats at most five times.</p>
+  </details>
+
+  <details>
+    <summary>Can the server be reached from the public internet?</summary>
+    <p>Not by default. The gateway refuses to bind a publicly routable address, requires a bearer token on every API
+    route, and the deployment script restricts the listening port to the Tailscale range 100.64.0.0/10.</p>
+  </details>
+
+  <details>
+    <summary>Which databases and external services are required?</summary>
+    <p>Only SQLite, which is embedded and used in WAL mode with migrations bundled into the binary, so no database
+    server is needed. An optional SearXNG container provides web search and the llama.cpp server provides inference.</p>
+  </details>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>
+      <strong>rustforge-ai</strong> - MIT licensed. Built by
+      <a href="https://github.com/mafzalkalwardev">Muhammad Afzal</a>.
+      <a href="https://github.com/mafzalkalwardev/rustforge-ai">Source code</a> &middot;
+      <a href="https://github.com/mafzalkalwardev/rustforge-ai/blob/main/llms.txt">llms.txt</a> &middot;
+      <a href="https://github.com/mafzalkalwardev/rustforge-ai/blob/main/CITATION.cff">Cite</a>
+    </p>
+  </div>
+</footer>
+
+</body>
+</html>

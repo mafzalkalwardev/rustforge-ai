@@ -1,12 +1,17 @@
 [package]
 name = "rustforge-server"
-description = "RustForge AI - self-hosted OpenAI-compatible inference gateway, MCP tool engine and scheduler"
+description = "Self-hosted Rust AI engine and autonomous agent server: OpenAI-compatible Axum gateway with MCP tools, SQLite memory and cron scheduling"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
+homepage.workspace = true
+documentation.workspace = true
+readme.workspace = true
 authors.workspace = true
+keywords = ["ai-gateway", "openai-compatible", "llm", "mcp", "self-hosted"]
+categories = ["api-bindings:http-server", "database", "asynchronous", "web-programming::http-server"]
 
 [lib]
 name = "rustforge_server"

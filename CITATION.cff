@@ -1,0 +1,36 @@
+cff-version: 1.2.0
+message: "If you use rustforge-ai in your research or production system, please cite it as below."
+title: "rustforge-ai"
+abstract: >-
+  rustforge-ai is a self-hosted Rust AI engine and autonomous agent server. It
+  exposes an OpenAI-compatible API gateway for local GGUF coding models
+  (Qwen2.5-Coder-3B and Qwen3-Coder-14B) and provides Model Context Protocol
+  tools for web search, social publishing, image generation and GitHub
+  operations, a tree-sitter based token-saving cargo check repair loop, and
+  SQLite WAL backed conversation memory with cron scheduling.
+type: software
+authors:
+  - given-names: "Muhammad"
+    family-names: "Afzal"
+    alias: "mafzalkalwardev"
+repository-code: "https://github.com/mafzalkalwardev/rustforge-ai"
+url: "https://github.com/mafzalkalwardev/rustforge-ai"
+license: MIT
+version: 0.1.0
+date-released: "2026-11-11"
+keywords:
+  - rust
+  - artificial intelligence
+  - large language model
+  - self-hosted
+  - ai gateway
+  - openai-compatible api
+  - llama.cpp
+  - gguf
+  - qwen
+  - model context protocol
+  - ai agent
+  - local inference
+  - tree-sitter
+  - sqlite
+  - arms

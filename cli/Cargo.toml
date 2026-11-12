@@ -1,12 +1,17 @@
 [package]
 name = "rf-cli"
-description = "RustForge AI client - tree-sitter slicing, cargo-check repair loop and chat client"
+description = "RustForge AI client: tree-sitter source slicing, cargo-check repair loop and OpenAI-compatible chat client"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
+homepage.workspace = true
+documentation.workspace = true
+readme.workspace = true
 authors.workspace = true
+keywords = ["ai", "llm", "cli", "tree-sitter", "code-repair"]
+categories = ["command-line-utilities", "development-tools", "asynchronous"]
 
 [lib]
 name = "rf_cli"

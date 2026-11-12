@@ -8,7 +8,12 @@ edition = "2021"
 rust-version = "1.85"
 license = "MIT"
 repository = "https://github.com/mafzalkalwardev/rustforge-ai"
+homepage = "https://github.com/mafzalkalwardev/rustforge-ai"
+documentation = "https://github.com/mafzalkalwardev/rustforge-ai#readme"
+readme = "README.md"
 authors = ["rustforge-ai contributors"]
+keywords = ["ai", "llm", "self-hosted", "openai-api", "llm-inference"]
+categories = ["api-bindings:http-server", "command-line-utilities", "database", "development-tools", "asynchronous"]
 
 [workspace.dependencies]
 tokio = { version = "1", features = ["full"] }

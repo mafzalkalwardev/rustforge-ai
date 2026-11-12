@@ -1,0 +1,48 @@
+# rustforge-ai
+
+> Self-hosted Rust AI engine and autonomous agent server. An OpenAI-compatible
+> API gateway that runs Qwen2.5-Coder-3B and Qwen3-Coder-14B GGUF models on your
+> own hardware, with MCP tools, a token-saving `cargo check` repair loop,
+> persistent SQLite memory and cron-scheduled social publishing.
+
+## What it is
+
+rustforge-ai is a Cargo workspace with two crates:
+
+- `server` (`rustforge-server`): an Axum HTTP gateway implementing the OpenAI
+  chat-completions and models endpoints with Server-Sent Events streaming. It
+  routes requests between a fast 3B model and a deep 14B coding model, talks to
+  a local llama.cpp server, exposes an MCP tool engine, stores conversations in
+  SQLite (WAL) and publishes scheduled social posts with a cron scheduler.
+- `cli` (`rf-cli`): a lightweight Windows client that slices individual Rust
+  items with tree-sitter, runs `cargo check --message-format=json`, strips
+  warnings and runs an automated repair loop of up to five iterations.
+
+## Key features
+
+- OpenAI-compatible API: `POST /v1/chat/completions` (SSE), `GET /v1/models`.
+- Smart model routing: short inline prompts to the 3B fast model, complex or
+  tool-using requests to the 14B coder model.
+- Model Context Protocol (MCP) client with HTTP and stdio transports.
+- Built-in tools: `web_search` (self-hosted SearXNG), `social_post` (X,
+  LinkedIn, Telegram), `generate_image`, `github_ops`.
+- Token-saving repair loop: tree-sitter item extraction plus exact compiler
+  errors only.
+- SQLite WAL memory: conversations, scheduled posts, code embeddings, tool audit
+  logs. Migrations are embedded and applied automatically.
+- Security: Tailscale-only bind guard, constant-time bearer token comparison,
+  hardened systemd sandbox, unprivileged service user.
+- Deployment: one script provisions Ubuntu 24.04 ARM64 (Oracle Cloud Free Tier).
+
+## Tech stack
+
+Rust, Tokio, Axum 0.8, serde, reqwest, sqlx 0.8 (SQLite), tree-sitter 0.25,
+tokio-cron-scheduler, tracing.
+
+## Links
+
+- Repository: https://github.com/mafzalkalwardev/rustforge-ai
+- Documentation: https://github.com/mafzalkalwardev/rustforge-ai#readme
+- Requirements: https://github.com/mafzalkalwardev/rustforge-ai/blob/main/PRD.md
+- Deployment script: https://github.com/mafzalkalwardev/rustforge-ai/blob/main/deploy_oracle.sh
+- License: MIT
