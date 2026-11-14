@@ -1,8 +1,8 @@
 [Unit]
 Description=RustForge AI - self-hosted OpenAI compatible inference gateway
 Documentation=https://github.com/mafzalkalwardev/rustforge-ai
-After=network-online.target
-Wants=network-online.target
+After=network-online.target llama-server.service
+Wants=network-online.target llama-server.service
 
 [Service]
 Type=simple

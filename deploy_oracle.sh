@@ -36,10 +36,10 @@ MODELS_DIR="${PREFIX}/models"
 STATE_DIR="/var/lib/rustforge"
 CONFIG_DIR="/etc/rustforge"
 BIND_ADDR="100.64.0.1:11434"
-DEEP_MODEL="qwen3-coder-14b-q4_k_m.gguf"
-FAST_MODEL="qwen2.5-coder-3b-q4_k_m.gguf"
-MODEL_URL=""
-FAST_MODEL_URL=""
+DEEP_MODEL="qwen2.5-coder-14b-instruct-q4_k_m.gguf"
+FAST_MODEL="qwen2.5-coder-3b-instruct-q4_k_m.gguf"
+MODEL_URL="https://huggingface.co/Qwen/Qwen2.5-Coder-14B-Instruct-GGUF/resolve/main/qwen2.5-coder-14b-instruct-q4_k_m.gguf"
+FAST_MODEL_URL="https://huggingface.co/Qwen/Qwen2.5-Coder-3B-Instruct-GGUF/resolve/main/qwen2.5-coder-3b-instruct-q4_k_m.gguf"
 SKIP_BUILD=0
 SKIP_LLAMA=0
 SKIP_SEARXNG=0
@@ -91,6 +91,12 @@ if [ "$(id -u)" -ne 0 ]; then
     die "this script must run as root (use sudo)"
 fi
 
+# systemd-run does not set HOME, and `set -u` would abort on the first use.
+if [ -z "${HOME:-}" ]; then
+    export HOME=/root
+fi
+export PATH="${HOME}/.cargo/bin:${PATH}"
+
 if [ -r /etc/os-release ]; then
     # shellcheck disable=SC1091
     . /etc/os-release
@@ -111,6 +117,28 @@ log "  prefix     : ${PREFIX}"
 log "  models     : ${MODELS_DIR}"
 log "  bind       : ${BIND_ADDR}"
 log "  architecture: ${ARCH}"
+
+# The documented default is a Tailscale address. On a host that is not on
+# Tailscale, bind loopback so the gateway never listens on the public NIC.
+if [ "${BIND_ADDR}" = "100.64.0.1:11434" ]; then
+    if command -v tailscale >/dev/null 2>&1; then
+        TS_IP="$(tailscale ip -4 2>/dev/null | head -n 1 || true)"
+        if [ -n "${TS_IP}" ]; then
+            BIND_ADDR="${TS_IP}:11434"
+            log "tailscale detected, binding ${BIND_ADDR}"
+        fi
+    fi
+    if [ "${BIND_ADDR}" = "100.64.0.1:11434" ]; then
+        BIND_ADDR="127.0.0.1:11434"
+        warn "tailscale is not available; binding the gateway to 127.0.0.1 only"
+    fi
+fi
+
+# Leave one core free for services that already run on a shared host.
+JOBS="$(nproc)"
+if [ "${JOBS}" -gt 2 ]; then
+    JOBS="$((JOBS - 1))"
+fi
 
 # -------------------------------------------------------------- packages
 log "installing system packages"
@@ -156,9 +184,9 @@ if [ "${SKIP_BUILD}" -eq 0 ]; then
     export CARGO_TERM_COLOR=always
     # --locked keeps the build reproducible; fall back when no lockfile exists.
     if [ -f "${REPO_ROOT}/Cargo.lock" ]; then
-        (cd "${REPO_ROOT}" && cargo build --release --locked --bin rustforge-server)
+        (cd "${REPO_ROOT}" && nice -n 10 cargo build --release --locked --bin rustforge-server -j "${JOBS}")
     else
-        (cd "${REPO_ROOT}" && cargo build --release --bin rustforge-server)
+        (cd "${REPO_ROOT}" && nice -n 10 cargo build --release --bin rustforge-server -j "${JOBS}")
     fi
     install -m 0755 "${REPO_ROOT}/target/release/rustforge-server" /usr/local/bin/rustforge-server
     ok "rustforge-server installed"
@@ -187,6 +215,8 @@ RF_MODEL_FAST=${FAST_MODEL%.gguf}
 RF_MODEL_DEEP=${DEEP_MODEL%.gguf}
 RF_FAST_MAX_PROMPT_TOKENS=512
 RF_UPSTREAM_TIMEOUT_SECS=600
+RF_AGENT_LOOP=true
+RF_AGENT_MAX_ROUNDS=4
 
 RF_SEARXNG_URL=http://127.0.0.1:8080
 RF_TELEGRAM_BOT_TOKEN=
@@ -199,7 +229,7 @@ RF_GITHUB_DEFAULT_REPO=
 RF_IMAGE_ENDPOINT=https://image.pollinations.ai/prompt
 
 RF_SCHEDULER_ENABLED=true
-RF_SCHEDULER_CRON=* * * * * *
+RF_SCHEDULER_CRON=15 * * * * *
 RUST_LOG=info
 EOF
     chmod 0640 "${ENV_FILE}"
@@ -231,11 +261,52 @@ if [ "${SKIP_LLAMA}" -eq 0 ]; then
         -DGGML_OPENMP=ON \
         -DGGML_CPU_ARM_ARCH=armv8.2-a+dotprod+fp16 \
         >/dev/null
-    cmake --build /opt/llama.cpp/build --config Release -j "$(nproc)" --target llama-server >/dev/null
+    nice -n 10 cmake --build /opt/llama.cpp/build --config Release -j "${JOBS}" --target llama-server >/dev/null
     install -m 0755 /opt/llama.cpp/build/bin/llama-server /usr/local/bin/llama-server
+    install -d -m 0755 "${PREFIX}/bin"
     ok "llama-server installed"
 else
     log "skipping the llama.cpp installation"
+fi
+
+# ----------------------------------------------------- llama launcher
+# Pick router mode when this llama.cpp build supports it, so the 3B and 14B
+# files share one process and only one model stays resident.
+write_llama_launcher() {
+    local help args deep
+    help="$(/usr/local/bin/llama-server --help 2>&1 || true)"
+    args=(--host 127.0.0.1 --port 11435 --ctx-size 8192 --threads "${JOBS}" --batch-size 512)
+    if grep -q -- '--jinja' <<<"${help}"; then
+        args+=(--jinja)
+    fi
+    if grep -q -- '--cache-type-k' <<<"${help}"; then
+        args+=(--cache-type-k q8_0 --cache-type-v q8_0)
+    fi
+    if grep -q -- '--models-dir' <<<"${help}"; then
+        args=(--models-dir "${MODELS_DIR}" "${args[@]}")
+        if grep -q -- '--models-max' <<<"${help}"; then
+            args+=(--models-max 2)
+        fi
+    else
+        deep="${MODELS_DIR}/${DEEP_MODEL}"
+        args=(-m "${deep}" "${args[@]}")
+        warn "this llama.cpp build has no --models-dir; only the deep model will be loaded"
+    fi
+
+    local launcher="${PREFIX}/bin/start-llama.sh"
+    {
+        echo "#!/bin/bash"
+        echo "set -euo pipefail"
+        printf 'exec /usr/local/bin/llama-server'
+        printf ' %q' "${args[@]}"
+        echo
+    } > "${launcher}"
+    chmod 0755 "${launcher}"
+    ok "llama launcher written to ${launcher}"
+}
+
+if [ "${SKIP_LLAMA}" -eq 0 ]; then
+    write_llama_launcher
 fi
 
 # -------------------------------------------------------------- models
@@ -260,7 +331,7 @@ chown -R "${SERVICE_USER}:${SERVICE_USER}" "${MODELS_DIR}"
 
 if [ ! -f "${MODELS_DIR}/${DEEP_MODEL}" ]; then
     warn "the deep model ${DEEP_MODEL} is missing; download it manually into ${MODELS_DIR}"
-    warn "example: huggingface.co/Qwen/Qwen3-Coder-14B-GGUF -> ${MODELS_DIR}/${DEEP_MODEL}"
+    warn "example: huggingface.co/Qwen/Qwen2.5-Coder-14B-Instruct-GGUF -> ${MODELS_DIR}/${DEEP_MODEL}"
 fi
 
 # -------------------------------------------------------------- systemd
@@ -291,18 +362,20 @@ services:
     environment:
       - SEARXNG_BASE_URL=http://localhost:8080/
 EOF
-        cat > "${PREFIX}/searxng/searxng.yml" <<'EOF'
+        install -d -o "${SERVICE_USER}" -g "${SERVICE_USER}" -m 0755 "${PREFIX}/searxng/searxng-data"
+        SEARX_SECRET="$(head -c 32 /dev/urandom | base64 | tr -d '/+=' | head -c 48)"
+        cat > "${PREFIX}/searxng/searxng-data/settings.yml" <<EOF
 use_default_settings: true
 server:
-  secret_key: "change-me"
+  secret_key: "${SEARX_SECRET}"
   bind_address: "0.0.0.0"
   port: 8080
+  limiter: false
 search:
   formats:
     - html
     - json
 EOF
-        install -d -o "${SERVICE_USER}" -g "${SERVICE_USER}" -m 0755 "${PREFIX}/searxng/searxng-data"
         chown -R "${SERVICE_USER}:${SERVICE_USER}" "${PREFIX}/searxng"
         (cd "${PREFIX}/searxng" && docker compose up -d) || warn "failed to start SearXNG"
         ok "SearXNG container configured"
@@ -314,9 +387,15 @@ fi
 # -------------------------------------------------------------- firewall
 if [ "${SKIP_FIREWALL}" -eq 0 ]; then
     log "configuring the firewall"
-    ufw allow from 100.64.0.0/10 to any port 11434 proto tcp >/dev/null 2>&1 || warn "could not add the ufw rule"
-    ufw --force enable >/dev/null 2>&1 || warn "could not enable ufw"
-    ok "only the Tailscale range may reach port 11434"
+    # Never enable ufw on a host that is not already using it. Doing so would
+    # drop SSH, HTTP and any other public service that this machine runs.
+    if ufw status 2>/dev/null | grep -q "Status: active"; then
+        ufw allow from 100.64.0.0/10 to any port 11434 proto tcp >/dev/null 2>&1 || warn "could not add the ufw rule"
+        ok "ufw already active; port 11434 is limited to the Tailscale range"
+    else
+        warn "ufw is inactive; left the host firewall untouched"
+        warn "the gateway must stay on a loopback or Tailscale address"
+    fi
 fi
 
 # -------------------------------------------------------------- services
@@ -329,6 +408,10 @@ fi
 systemctl restart rustforge-server || warn "rustforge-server failed to start, check: journalctl -u rustforge-server"
 
 sleep 2
+if systemctl is-active --quiet rustforge-server; then
+    log "removing build trees to free disk"
+    rm -rf "${REPO_ROOT}/target" /opt/llama.cpp/build
+fi
 ok "deployment finished"
 echo
 echo "  gateway   : http://${BIND_ADDR}/v1"

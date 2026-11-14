@@ -135,7 +135,12 @@ impl SocialPostTool {
         let status = response.status();
         let body = response.text().await.unwrap_or_default();
         if !status.is_success() {
-            return Err(AppError::Tool(format!("x returned {status}: {body}")));
+            let hint = if status.as_u16() == 401 || status.as_u16() == 403 {
+                " Posting needs a user access token with tweet.write, not an app-only bearer token."
+            } else {
+                ""
+            };
+            return Err(AppError::Tool(format!("x returned {status}: {body}{hint}")));
         }
 
         Ok(json!({ "platform": "x", "ok": true, "response": body }))

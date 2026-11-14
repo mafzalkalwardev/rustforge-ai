@@ -8,38 +8,35 @@ Wants=network-online.target
 Type=simple
 User=rustforge
 Group=rustforge
-WorkingDirectory=/opt/rustforge/models
+WorkingDirectory=/var/lib/rustforge
 
-# The deep model is the default; the fast model can be started as a second
-# instance on 127.0.0.1:11436 with -m <fast-model>.gguf.
+# Router mode probes the Hugging Face cache under the service user's home.
+# ProtectHome=tmpfs gives it a private writable home without exposing the
+# real /home directory of the other accounts on this machine.
+Environment=HOME=/var/lib/rustforge
+Environment=HF_HOME=/var/lib/rustforge/hf
+Environment=XDG_CACHE_HOME=/var/lib/rustforge/cache
 EnvironmentFile=-/etc/rustforge/llama-server.env
-ExecStart=/usr/local/bin/llama-server \
-    --model /opt/rustforge/models/qwen3-coder-14b-q4_k_m.gguf \
-    --host 127.0.0.1 \
-    --port 11435 \
-    --ctx-size 8192 \
-    --threads 4 \
-    --batch-size 256 \
-    --parallel 2 \
-    --mlock
+ExecStart=/opt/rustforge/bin/start-llama.sh
 
 Restart=always
 RestartSec=10
+TimeoutStartSec=60
 TimeoutStopSec=30
 KillSignal=SIGTERM
 
-# RAM budget (PRD NFR): the whole node must stay below 18 GB resident.
-# 24 GB RAM minus a 14 GB ceiling leaves headroom for the OS, SearXNG and
-# the SQLite page cache.
-MemoryMax=14G
-MemorySwapMax=2G
+# Keep the inference process from starving the other services on this host.
+# A 14B Q4_K_M model plus an 8k q8 KV cache fits inside this ceiling.
+MemoryHigh=16G
+MemoryMax=18G
+MemorySwapMax=0
 TasksMax=512
 
 NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=strict
-ProtectHome=true
-ReadWritePaths=/opt/rustforge/models
+ProtectHome=tmpfs
+ReadWritePaths=/var/lib/rustforge /opt/rustforge/models
 
 StandardOutput=journal
 StandardError=journal

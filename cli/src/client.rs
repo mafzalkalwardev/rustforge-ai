@@ -89,12 +89,26 @@ impl RustForgeClient {
         model: Option<&str>,
         stream: bool,
     ) -> Result<String> {
+        self.chat_with_tags(messages, model, stream, &[]).await
+    }
+
+    /// Run a chat completion, optionally tagging it so the gateway runs tools.
+    pub async fn chat_with_tags(
+        &self,
+        messages: &[Value],
+        model: Option<&str>,
+        stream: bool,
+        tags: &[String],
+    ) -> Result<String> {
         let mut payload = json!({
             "messages": messages,
             "stream": stream,
         });
         if let Some(model) = model {
             payload["model"] = Value::String(model.to_string());
+        }
+        if !tags.is_empty() {
+            payload["tags"] = json!(tags);
         }
 
         let url = format!("{}/v1/chat/completions", self.base_url);

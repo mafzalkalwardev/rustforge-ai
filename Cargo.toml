@@ -1,5 +1,5 @@
 [workspace]
-members = ["identity", "server", "cli"]
+members = ["identity", "server", "cli", "desktop"]
 resolver = "2"
 
 [workspace.package]

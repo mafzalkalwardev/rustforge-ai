@@ -6,6 +6,43 @@ use sqlx::{Row, SqlitePool};
 
 use crate::error::AppResult;
 
+/// A conversation header for the chat list.
+#[derive(Debug, Clone, Serialize, sqlx::FromRow)]
+pub struct SessionRow {
+    pub id: String,
+    pub title: Option<String>,
+    pub created_at: i64,
+    pub updated_at: i64,
+    pub message_count: i64,
+}
+
+/// A stored chat completion.
+#[derive(Debug, Clone, Serialize, sqlx::FromRow)]
+pub struct RequestLogRow {
+    pub id: i64,
+    pub session_id: Option<String>,
+    pub model: Option<String>,
+    pub tier: Option<String>,
+    pub route_reason: Option<String>,
+    pub stream: i64,
+    pub status: String,
+    pub error: Option<String>,
+    pub duration_ms: Option<i64>,
+    pub prompt_chars: Option<i64>,
+    pub completion_chars: Option<i64>,
+    pub created_at: i64,
+}
+
+/// A stored tool call, trimmed for the log view.
+#[derive(Debug, Clone, Serialize, sqlx::FromRow)]
+pub struct ToolLogRow {
+    pub id: i64,
+    pub tool_name: String,
+    pub error: Option<String>,
+    pub duration_ms: Option<i64>,
+    pub created_at: i64,
+}
+
 /// A stored conversation message.
 #[derive(Debug, Clone, Serialize, sqlx::FromRow)]
 pub struct MessageRow {
@@ -34,7 +71,7 @@ pub async fn upsert_session(pool: &SqlitePool, id: &str, title: Option<&str>) ->
     sqlx::query(
         "INSERT INTO sessions (id, title, created_at, updated_at)
          VALUES (?1, ?2, ?3, ?3)
-         ON CONFLICT (id) DO UPDATE SET updated_at = ?3, title = COALESCE(?2, sessions.title)",
+         ON CONFLICT (id) DO UPDATE SET updated_at = ?3, title = COALESCE(sessions.title, ?2)",
     )
     .bind(id)
     .bind(title)
@@ -52,7 +89,18 @@ pub async fn append_message(
     content: &str,
     model: Option<&str>,
 ) -> AppResult<i64> {
-    upsert_session(pool, session_id, None).await?;
+    let title = if role == "user" {
+        let trimmed = content.trim();
+        let short: String = trimmed.chars().take(72).collect();
+        if short.is_empty() {
+            None
+        } else {
+            Some(short)
+        }
+    } else {
+        None
+    };
+    upsert_session(pool, session_id, title.as_deref()).await?;
     let result = sqlx::query(
         "INSERT INTO messages (session_id, role, content, model, created_at)
          VALUES (?1, ?2, ?3, ?4, ?5)",
@@ -89,6 +137,193 @@ pub async fn list_messages(
     .fetch_all(pool)
     .await?;
     Ok(rows)
+}
+
+/// Recent conversations, newest first.
+pub async fn list_sessions(pool: &SqlitePool, limit: i64) -> AppResult<Vec<SessionRow>> {
+    let rows = sqlx::query_as::<_, SessionRow>(
+        "SELECT id, title, created_at, updated_at,
+                (SELECT COUNT(*) FROM messages WHERE messages.session_id = sessions.id) AS message_count
+         FROM sessions
+         ORDER BY updated_at DESC
+         LIMIT ?1",
+    )
+    .bind(limit.max(1))
+    .fetch_all(pool)
+    .await?;
+    Ok(rows)
+}
+
+/// Delete a conversation and its messages.
+pub async fn delete_session(pool: &SqlitePool, session_id: &str) -> AppResult<()> {
+    sqlx::query("DELETE FROM messages WHERE session_id = ?1")
+        .bind(session_id)
+        .execute(pool)
+        .await?;
+    sqlx::query("DELETE FROM request_logs WHERE session_id = ?1")
+        .bind(session_id)
+        .execute(pool)
+        .await?;
+    sqlx::query("DELETE FROM sessions WHERE id = ?1")
+        .bind(session_id)
+        .execute(pool)
+        .await?;
+    Ok(())
+}
+
+/// Rename a conversation. Returns false when the id does not exist.
+pub async fn rename_session(pool: &SqlitePool, session_id: &str, title: &str) -> AppResult<bool> {
+    let result = sqlx::query("UPDATE sessions SET title = ?2, updated_at = ?3 WHERE id = ?1")
+        .bind(session_id)
+        .bind(title)
+        .bind(now_ms())
+        .execute(pool)
+        .await?;
+    Ok(result.rows_affected() > 0)
+}
+
+/// Fields written for one chat completion.
+pub struct NewRequestLog<'a> {
+    pub session_id: &'a str,
+    pub model: &'a str,
+    pub tier: &'a str,
+    pub route_reason: &'a str,
+    pub stream: bool,
+    pub status: &'a str,
+    pub error: Option<&'a str>,
+    pub duration_ms: i64,
+    pub prompt_chars: i64,
+    pub completion_chars: i64,
+}
+
+/// Record one chat completion.
+pub async fn insert_request_log(pool: &SqlitePool, log: &NewRequestLog<'_>) -> AppResult<()> {
+    sqlx::query(
+        "INSERT INTO request_logs (
+            session_id, model, tier, route_reason, stream, status, error,
+            duration_ms, prompt_chars, completion_chars, created_at
+         ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
+    )
+    .bind(log.session_id)
+    .bind(log.model)
+    .bind(log.tier)
+    .bind(log.route_reason)
+    .bind(if log.stream { 1 } else { 0 })
+    .bind(log.status)
+    .bind(log.error)
+    .bind(log.duration_ms)
+    .bind(log.prompt_chars)
+    .bind(log.completion_chars)
+    .bind(now_ms())
+    .execute(pool)
+    .await?;
+    Ok(())
+}
+
+/// Recent chat logs, optionally limited to one conversation.
+pub async fn list_request_logs(
+    pool: &SqlitePool,
+    session_id: Option<&str>,
+    limit: i64,
+) -> AppResult<Vec<RequestLogRow>> {
+    let rows = match session_id {
+        Some(session_id) => {
+            sqlx::query_as::<_, RequestLogRow>(
+                "SELECT id, session_id, model, tier, route_reason, stream, status, error,
+                        duration_ms, prompt_chars, completion_chars, created_at
+                 FROM request_logs
+                 WHERE session_id = ?1
+                 ORDER BY id DESC
+                 LIMIT ?2",
+            )
+            .bind(session_id)
+            .bind(limit.max(1))
+            .fetch_all(pool)
+            .await?
+        }
+        None => {
+            sqlx::query_as::<_, RequestLogRow>(
+                "SELECT id, session_id, model, tier, route_reason, stream, status, error,
+                        duration_ms, prompt_chars, completion_chars, created_at
+                 FROM request_logs
+                 ORDER BY id DESC
+                 LIMIT ?1",
+            )
+            .bind(limit.max(1))
+            .fetch_all(pool)
+            .await?
+        }
+    };
+    Ok(rows)
+}
+
+/// Recent tool calls.
+pub async fn list_tool_logs(pool: &SqlitePool, limit: i64) -> AppResult<Vec<ToolLogRow>> {
+    let rows = sqlx::query_as::<_, ToolLogRow>(
+        "SELECT id, tool_name, error, duration_ms, created_at
+         FROM tool_invocations
+         ORDER BY id DESC
+         LIMIT ?1",
+    )
+    .bind(limit.max(1))
+    .fetch_all(pool)
+    .await?;
+    Ok(rows)
+}
+
+/// Search saved messages and stored notes for a phrase.
+pub async fn search_memory(pool: &SqlitePool, pattern: &str, limit: i64) -> AppResult<Vec<Value>> {
+    let limit = limit.clamp(1, 20);
+    let mut hits = Vec::new();
+
+    let messages = sqlx::query(
+        "SELECT session_id, role, content, created_at
+         FROM messages
+         WHERE content LIKE ?1 ESCAPE '\\'
+         ORDER BY id DESC
+         LIMIT ?2",
+    )
+    .bind(pattern)
+    .bind(limit)
+    .fetch_all(pool)
+    .await?;
+    for row in messages {
+        hits.push(serde_json::json!({
+            "kind": "message",
+            "session_id": row.try_get::<String, _>("session_id").unwrap_or_default(),
+            "role": row.try_get::<String, _>("role").unwrap_or_default(),
+            "snippet": snippet(&row.try_get::<String, _>("content").unwrap_or_default()),
+            "created_at": row.try_get::<i64, _>("created_at").unwrap_or_default(),
+        }));
+    }
+
+    let notes = sqlx::query(
+        "SELECT path, symbol, content, created_at
+         FROM code_embeddings
+         WHERE content LIKE ?1 ESCAPE '\\' OR path LIKE ?1 ESCAPE '\\' OR IFNULL(symbol, '') LIKE ?1 ESCAPE '\\'
+         ORDER BY id DESC
+         LIMIT ?2",
+    )
+    .bind(pattern)
+    .bind(limit)
+    .fetch_all(pool)
+    .await?;
+    for row in notes {
+        hits.push(serde_json::json!({
+            "kind": "note",
+            "path": row.try_get::<String, _>("path").unwrap_or_default(),
+            "symbol": row.try_get::<Option<String>, _>("symbol").unwrap_or_default(),
+            "snippet": snippet(&row.try_get::<String, _>("content").unwrap_or_default()),
+            "created_at": row.try_get::<i64, _>("created_at").unwrap_or_default(),
+        }));
+    }
+
+    Ok(hits)
+}
+
+fn snippet(text: &str) -> String {
+    let compact = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    compact.chars().take(240).collect()
 }
 
 /// Count the messages stored for a session.

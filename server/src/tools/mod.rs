@@ -6,6 +6,8 @@
 
 pub mod generate_image;
 pub mod github_ops;
+pub mod memory_search;
+pub mod site;
 pub mod social_post;
 pub mod web_search;
 

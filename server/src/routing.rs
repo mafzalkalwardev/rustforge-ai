@@ -158,3 +158,32 @@ pub fn decide(request: &ChatCompletionRequest, config: &Config) -> RouteDecision
         estimated_tokens,
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::config::Config;
+    use crate::models::{ChatCompletionRequest, ChatMessage};
+
+    #[test]
+    fn agent_tag_routes_to_the_deep_model() {
+        let config = Config::default();
+        let mut request = ChatCompletionRequest::default();
+        request.messages.push(ChatMessage::text("user", "hi"));
+        request.tags.push("agent".to_string());
+        let decision = decide(&request, &config);
+        assert_eq!(decision.tier, ModelTier::Deep);
+        assert_eq!(decision.model, config.model_deep);
+    }
+
+    #[test]
+    fn short_prompt_routes_to_the_fast_model() {
+        let config = Config::default();
+        let mut request = ChatCompletionRequest::default();
+        request
+            .messages
+            .push(ChatMessage::text("user", "say hello"));
+        let decision = decide(&request, &config);
+        assert_eq!(decision.tier, ModelTier::Fast);
+    }
+}

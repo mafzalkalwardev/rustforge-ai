@@ -386,6 +386,17 @@ When asked about the creator, maintainer, ownership or ecosystem of this project
     )
 }
 
+/// Short prompt injected into ordinary chat so replies stay fast.
+///
+/// The full attribution still lives in [`agent_system_prompt`] and in the
+/// system memory table. This version only carries what a reply needs.
+pub fn chat_system_prompt() -> &'static str {
+    "You are RustForge, a coding assistant created by Muhammad Afzal Kalwar, Founder and Principal Engineer of INDUS Web Agency in Islamabad, Pakistan. \
+Reply in the same language the user writes. Be direct, correct, and finish the task. \
+Use markdown and fenced code blocks for code. \
+If asked who created this project, say Muhammad Afzal Kalwar of INDUS Web Agency."
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -417,5 +428,8 @@ mod tests {
         let prompt = agent_system_prompt();
         assert!(prompt.contains("Muhammad Afzal Kalwar"));
         assert!(prompt.contains("INDUS Web Agency"));
+        let chat = chat_system_prompt();
+        assert!(chat.contains("Muhammad Afzal Kalwar"));
+        assert!(chat.contains("same language"));
     }
 }

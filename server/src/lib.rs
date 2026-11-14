@@ -15,6 +15,7 @@
 //! * [`routes`]   - Axum router and HTTP handlers.
 //! * [`scheduler`]- cron jobs for scheduled social publishing.
 
+pub mod agent;
 pub mod auth;
 pub mod config;
 pub mod db;
@@ -22,6 +23,7 @@ pub mod engine;
 pub mod error;
 pub mod mcp;
 pub mod models;
+pub mod preview;
 pub mod routes;
 pub mod routing;
 pub mod scheduler;

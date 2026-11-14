@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RustForge</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #10120e;
+    --panel: #171a14;
+    --panel-2: #21251c;
+    --line: #2c3126;
+    --text: #f3f0e6;
+    --muted: #9c978a;
+    --gold: #e0b15a;
+    --ok: #8fbf7a;
+    --danger: #e07a6a;
+    --user: #243024;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font: 14px/1.45 "Segoe UI", ui-sans-serif, sans-serif;
+  }
+  button, input, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  a { color: var(--gold); }
+  #shell {
+    height: 100%;
+    display: grid;
+    grid-template-columns: 84px 250px minmax(0, 1fr) 400px;
+    grid-template-rows: 48px minmax(0, 1fr);
+  }
+  header {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 12px;
+    border-bottom: 1px solid var(--line);
+    background: var(--panel);
+  }
+  .mark { font-weight: 650; letter-spacing: -0.03em; }
+  .mark span { color: var(--gold); }
+  #folder-label {
+    flex: 1;
+    color: var(--muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .modes { display: flex; gap: 4px; }
+  .modes button, .ghost, .primary {
+    border: 1px solid var(--line);
+    background: transparent;
+    border-radius: 999px;
+    padding: 5px 10px;
+    color: var(--muted);
+  }
+  .modes button.on, .primary { background: var(--gold); color: #1a1406; border-color: var(--gold); }
+  nav {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px;
+    border-right: 1px solid var(--line);
+    background: var(--panel);
+  }
+  nav button {
+    height: 36px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 12px;
+  }
+  nav button.on { background: var(--panel-2); color: var(--text); }
+  #tree, #memory, #connectors {
+    border-right: 1px solid var(--line);
+    overflow: auto;
+    background: #141710;
+  }
+  #filter {
+    width: calc(100% - 16px);
+    margin: 8px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    border-radius: 8px;
+    padding: 6px 8px;
+  }
+  #memory, #connectors { display: none; padding: 12px; }
+  .file, .note {
+    display: block;
+    width: 100%;
+    text-align: left;
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    padding: 4px 8px;
+    border-radius: 6px;
+  }
+  .file.on, .file:hover, .note:hover { background: var(--panel-2); }
+  .file.dir { color: var(--gold); }
+  #editor {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+  }
+  #editor-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--line);
+    color: var(--muted);
+  }
+  #editor-path { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  textarea#code {
+    flex: 1;
+    width: 100%;
+    border: 0;
+    resize: none;
+    background: var(--bg);
+    padding: 16px 18px;
+    font: 13px/1.5 Consolas, ui-monospace, monospace;
+    outline: none;
+  }
+  #runner { display: flex; gap: 8px; padding: 8px 12px; border-top: 1px solid var(--line); }
+  #command { flex: 1; border: 1px solid var(--line); background: var(--bg); border-radius: 8px; padding: 6px 8px; }
+  #run-actions { margin: 0; padding: 0 12px 8px; }
+  #run-out {
+    margin: 0;
+    max-height: 110px;
+    overflow: auto;
+    padding: 0 12px 8px;
+    color: var(--muted);
+    font: 12px/1.4 Consolas, ui-monospace, monospace;
+    white-space: pre-wrap;
+  }
+  #chat {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    border-left: 1px solid var(--line);
+    background: #12150f;
+  }
+  #chat-bar { display: flex; gap: 6px; align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+  #chats { flex: 1; min-width: 0; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 4px; }
+  .diff { margin: 0; padding: 8px 10px; background: #10140e; font: 12px/1.4 Consolas, ui-monospace, monospace; white-space: pre-wrap; }
+  .diff .add { color: var(--ok); }
+  .diff .del { color: var(--danger); }
+  .work .undo { width: auto; margin: 6px 8px 8px; }
+  #thread { flex: 1; overflow: auto; padding: 16px 14px; }
+  .msg { margin: 0 0 14px; }
+  .msg .who { color: var(--muted); font-size: 12px; margin-bottom: 4px; }
+  .msg.user .body { background: var(--user); border-radius: 12px; padding: 10px 12px; white-space: pre-wrap; }
+  .msg.assistant .body { white-space: pre-wrap; }
+  .work {
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    margin: 0 0 12px;
+    overflow: hidden;
+  }
+  .work button {
+    display: block;
+    width: 100%;
+    text-align: left;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    background: var(--panel);
+    padding: 8px 10px;
+    color: var(--text);
+  }
+  .work button:last-child { border-bottom: 0; }
+  .work small { color: var(--muted); }
+  #hints { display: flex; gap: 6px; flex-wrap: wrap; padding: 8px 12px 0; }
+  #hints button { font-size: 12px; padding: 4px 8px; }
+  #composer { display: flex; gap: 8px; padding: 12px; border-top: 1px solid var(--line); align-items: flex-end; }
+  #prompt { flex: 1; resize: none; min-height: 52px; max-height: 160px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); padding: 10px; }
+  #status { color: var(--muted); font-size: 12px; padding: 0 14px 8px; min-height: 16px; }
+  .card { border: 1px solid var(--line); border-radius: 12px; padding: 10px; margin-bottom: 10px; background: var(--panel); }
+  label { display: block; color: var(--muted); font-size: 12px; margin: 8px 0 4px; }
+  input[type="text"], input[type="password"] {
+    width: 100%;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    border-radius: 8px;
+    padding: 8px;
+  }
+  .row { display: flex; gap: 8px; }
+  .err { color: var(--danger); }
+  .ok { color: var(--ok); }
+  dialog { border: 1px solid var(--line); background: var(--panel); color: var(--text); border-radius: 14px; width: min(440px, 92vw); }
+  dialog::backdrop { background: rgba(0,0,0,.55); }
+  @media (max-width: 980px) {
+    #shell { grid-template-columns: 84px minmax(0, 1fr); grid-template-rows: 48px 42vh minmax(0, 1fr); }
+    #tree, #memory, #connectors, #editor { grid-column: 2; }
+    #chat { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--line); }
+  }
+</style>
+</head>
+<body>
+<div id="shell">
+  <header>
+    <div class="mark">Rust<span>Forge</span></div>
+    <div id="folder-label">No folder</div>
+    <button class="ghost" id="open-folder" type="button">Open folder</button>
+    <div class="modes" id="modes">
+      <button type="button" data-model="auto">Auto</button>
+      <button type="button" data-model="fast" class="on">Fast</button>
+      <button type="button" data-model="deep">Deep</button>
+    </div>
+    <button class="ghost" id="settings-btn" type="button">Gateway</button>
+  </header>
+  <nav>
+    <button type="button" id="nav-files" class="on" title="Files">Files</button>
+    <button type="button" id="nav-memory" title="Memory">Memory</button>
+    <button type="button" id="nav-connect" title="Connectors">Links</button>
+  </nav>
+  <section id="tree">
+    <input id="filter" type="text" placeholder="Filter files">
+    <div id="files"></div>
+  </section>
+  <section id="memory">
+    <h2>Memory</h2>
+    <p class="who">Notes stay on this PC. The chat can save and recall them.</p>
+    <form id="note-form">
+      <input id="note-title" type="text" placeholder="Title">
+      <label for="note-body">Note</label>
+      <textarea id="note-body" rows="4"></textarea>
+      <p><button class="primary" type="submit">Save note</button></p>
+    </form>
+    <div id="note-list"></div>
+  </section>
+  <section id="connectors">
+    <h2>Connectors</h2>
+    <p class="who">Saved on this PC. Leave a secret blank to keep the one already stored.</p>
+    <form id="connector-form"></form>
+    <p id="connector-msg"></p>
+  </section>
+  <section id="editor">
+    <div id="editor-bar">
+      <div id="editor-path">No file open</div>
+      <button class="ghost" id="save-file" type="button">Save</button>
+    </div>
+    <textarea id="code" spellcheck="false" placeholder="Open a file, or ask the chat to create one."></textarea>
+    <form id="runner">
+      <input id="command" type="text" placeholder="Run here, for example echo hello">
+      <button class="ghost" type="submit">Run</button>
+    </form>
+    <pre id="run-out"></pre>
+    <p id="run-actions"><button class="ghost" id="fix-run" type="button" hidden>Fix this</button></p>
+  </section>
+  <section id="chat">
+    <div id="chat-bar">
+      <select id="chats"></select>
+      <button class="ghost" id="new-chat" type="button">New</button>
+      <button class="ghost" id="delete-chat" type="button">Delete</button>
+      <button class="ghost" id="undo" type="button">Undo</button>
+    </div>
+    <div id="thread"></div>
+    <div id="status"></div>
+    <div id="hints">
+      <button type="button" data-hint="Explain the open file in a few sentences">Explain this file</button>
+      <button type="button" data-hint="Make one small improvement to the open file">Improve this file</button>
+      <button type="button" data-hint="Add index.html as a simple page for this folder">Add a page</button>
+    </div>
+    <form id="composer">
+      <textarea id="prompt" rows="2" placeholder="Ask for a change. Use @file to include it. Enter to send."></textarea>
+      <button class="primary" id="send" type="submit">Send</button>
+    </form>
+  </section>
+</div>
+<dialog id="settings">
+  <form method="dialog" id="settings-form">
+    <h2>Gateway</h2>
+    <p class="who">The model stays on your RustForge server. This app keeps the folder, memory, and connectors.</p>
+    <label for="gateway">Gateway URL</label>
+    <input id="gateway" type="text" value="http://127.0.0.1:11434">
+    <label for="token">API key</label>
+    <input id="token" type="password" placeholder="RF_API_TOKEN" autocomplete="off">
+    <label for="workspace">Folder path</label>
+    <input id="workspace" type="text">
+    <p><button class="primary" value="save">Save</button></p>
+  </form>
+</dialog>
+<script>
+const $ = (id) => document.getElementById(id);
+const state = {
+  model: "deep",
+  workspace: "",
+  tree: [],
+  path: "",
+  notes: [],
+  messages: [],
+  chats: [],
+  chatId: 0,
+  lastCheckpoint: 0,
+  connectors: {},
+  busy: false,
+  work: [],
+};
+
+const CONNECTORS = [
+  ["GitHub", "github_token", "Personal access token", "github_repo", "owner/repo"],
+  ["X / Twitter", "x_token", "User token with tweet.write", null, null],
+  ["LinkedIn", "linkedin_token", "Access token", "linkedin_author", "urn:li:person:…"],
+  ["Hashnode", "hashnode_token", "API token", "hashnode_publication", "Publication id"],
+  ["Dev.to", "devto_key", "API key", null, null],
+  ["Reddit", "reddit_client_id", "Script app client id", "reddit_username", "Username"],
+  ["Reddit secret", "reddit_client_secret", "Client secret", "reddit_password", "Password"],
+  ["Telegram", "telegram_token", "Bot token", "telegram_chat", "Chat id"],
+  ["Discord", "discord_webhook", "Webhook URL", null, null],
+  ["Mastodon", "mastodon_instance", "instance.social", "mastodon_token", "Access token"],
+];
+
+function esc(text) {
+  return String(text).replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+}
+
+function renderTree(nodes, depth = 0) {
+  return nodes.map((node) => {
+    const pad = 8 + depth * 12;
+    const mark = node.dir ? "▸ " : "";
+    const kids = node.dir ? renderTree(node.children || [], depth + 1) : "";
+    const on = node.path === state.path ? "on" : "";
+    return `<button class="file ${node.dir ? "dir" : ""} ${on}" style="padding-left:${pad}px" data-path="${esc(node.path)}" data-dir="${node.dir}" type="button">${mark}${esc(node.name)}</button>${kids}`;
+  }).join("");
+}
+
+function visibleTree() {
+  const query = ($("filter").value || "").trim().toLowerCase();
+  if (!query) return state.tree;
+  const keep = (nodes) => nodes.map((node) => {
+    if (node.dir) {
+      const children = keep(node.children || []);
+      if (children.length || node.name.toLowerCase().includes(query)) return { ...node, children };
+      return null;
+    }
+    return node.name.toLowerCase().includes(query) || node.path.toLowerCase().includes(query) ? node : null;
+  }).filter(Boolean);
+  return keep(state.tree);
+}
+
+function drawTree() {
+  $("files").innerHTML = renderTree(visibleTree()) || `<p class="who" style="padding:12px">No matching files.</p>`;
+  $("files").querySelectorAll(".file").forEach((button) => {
+    if (button.dataset.dir === "true") return;
+    button.onclick = () => openFile(button.dataset.path);
+  });
+}
+
+function diffHtml(text) {
+  return String(text).split("\n").map((line) => {
+    const kind = line.startsWith("+") ? "add" : line.startsWith("-") ? "del" : "";
+    return `<div class="${kind}">${esc(line)}</div>`;
+  }).join("");
+}
+
+function renderChats() {
+  $("chats").innerHTML = state.chats.map((chat) =>
+    `<option value="${chat.id}">${esc(chat.title || "Chat")}</option>`
+  ).join("");
+  if (state.chatId) $("chats").value = String(state.chatId);
+}
+
+async function openFile(path) {
+  const response = await fetch(`/api/file?path=${encodeURIComponent(path)}`);
+  const body = await response.json();
+  if (body.error) return;
+  state.path = path;
+  $("editor-path").textContent = path;
+  $("code").value = body.content || "";
+  drawTree();
+}
+
+function renderMessages() {
+  const work = state.work.length
+    ? `<div class="work">${state.work.map((step) => `<div class="step">
+        <button type="button" data-open="${esc(step.path || "")}"><strong>${esc(step.action || "")}</strong> ${esc(step.path || "")}<br><small>${esc(step.detail || "")}</small></button>
+        ${step.diff ? `<pre class="diff">${diffHtml(step.diff)}</pre>` : ""}
+        ${step.checkpoint ? `<button class="ghost undo" type="button" data-undo="${step.checkpoint}">Undo this change</button>` : ""}
+      </div>`).join("")}</div>`
+    : "";
+  $("thread").innerHTML = state.messages.map((message) => `
+    <article class="msg ${esc(message.role)}">
+      <div class="who">${message.role === "user" ? "You" : "RustForge"}</div>
+      <div class="body">${esc(message.content)}</div>
+    </article>`).join("") + work;
+  $("thread").querySelectorAll("[data-open]").forEach((button) => {
+    button.onclick = () => { if (button.dataset.open) openFile(button.dataset.open); };
+  });
+  $("thread").querySelectorAll("[data-undo]").forEach((button) => {
+    button.onclick = () => undoChange(Number(button.dataset.undo));
+  });
+  $("thread").scrollTop = $("thread").scrollHeight;
+}
+
+function renderNotes() {
+  $("note-list").innerHTML = state.notes.map((note) => `
+    <article class="card">
+      <strong>${esc(note.title || "Note")}</strong>
+      <p>${esc(note.body)}</p>
+      <button class="ghost" type="button" data-note="${note.id}">Delete</button>
+    </article>`).join("") || `<p class="who">No notes yet.</p>`;
+  $("note-list").querySelectorAll("[data-note]").forEach((button) => {
+    button.onclick = async () => {
+      const response = await fetch(`/api/notes/${button.dataset.note}`, { method: "DELETE" });
+      state.notes = (await response.json()).notes || [];
+      renderNotes();
+    };
+  });
+}
+
+function renderConnectors() {
+  const flags = state.connectors || {};
+  $("connector-form").innerHTML = CONNECTORS.map(([title, secret, secretPh, plain, plainPh]) => {
+    const set = flags[title.toLowerCase().split(" ")[0]] ? "saved" : "";
+    return `<div class="card"><strong>${esc(title)}</strong> ${set ? `<span class="ok">saved</span>` : ""}
+      <label>${esc(secretPh)}</label>
+      <input data-key="${esc(secret)}" type="password" placeholder="${esc(secretPh)}" autocomplete="off">
+      ${plain ? `<label>${esc(plainPh)}</label><input data-key="${esc(plain)}" type="text" placeholder="${esc(plainPh)}" value="${esc(flags[plain] || "")}">` : ""}
+      <p><button class="ghost" type="button" data-test="${esc(title.split(" ")[0].toLowerCase())}">Test</button></p>
+    </div>`;
+  }).join("") + `<p><button class="primary" type="submit">Save connectors</button></p>`;
+  $("connector-form").querySelectorAll("[data-test]").forEach((button) => {
+    button.onclick = async (event) => {
+      event.preventDefault();
+      await saveConnectors();
+      const response = await fetch("/api/connectors/test", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ platform: button.dataset.test }),
+      });
+      const body = await response.json();
+      $("connector-msg").className = body.ok ? "ok" : "err";
+      $("connector-msg").textContent = body.message || "";
+    };
+  });
+}
+
+function showPane(name) {
+  $("nav-files").classList.toggle("on", name === "files");
+  $("nav-memory").classList.toggle("on", name === "memory");
+  $("nav-connect").classList.toggle("on", name === "connectors");
+  $("tree").style.display = name === "files" ? "block" : "none";
+  $("memory").style.display = name === "memory" ? "block" : "none";
+  $("connectors").style.display = name === "connectors" ? "block" : "none";
+  $("editor").style.display = name === "files" ? "flex" : "none";
+}
+
+async function refreshTree() {
+  const response = await fetch("/api/tree");
+  const body = await response.json();
+  state.tree = body.tree || [];
+  state.workspace = body.workspace || state.workspace;
+  $("folder-label").textContent = state.workspace;
+  drawTree();
+}
+
+async function saveConnectors() {
+  const patch = {};
+  $("connector-form").querySelectorAll("[data-key]").forEach((input) => {
+    if (input.value.trim()) patch[input.dataset.key] = input.value.trim();
+  });
+  const response = await fetch("/api/connectors", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(patch),
+  });
+  state.connectors = await response.json();
+  $("connector-form").querySelectorAll("input[type=password]").forEach((input) => { input.value = ""; });
+}
+
+async function send(text) {
+  const content = text.trim();
+  if (!content || state.busy) return;
+  state.messages.push({ role: "user", content });
+  state.work = [];
+  state.busy = true;
+  $("send").textContent = "Stop";
+  $("prompt").value = "";
+  $("status").textContent = "Working…";
+  renderMessages();
+  const response = await fetch("/api/chat", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ message: content, model: state.model, open_path: state.path || "" }),
+  });
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let assistant = "";
+  while (true) {
+    const chunk = await reader.read();
+    if (chunk.done) break;
+    buffer += decoder.decode(chunk.value, { stream: true });
+    const parts = buffer.split("\n");
+    buffer = parts.pop();
+    for (const line of parts) {
+      const trimmed = line.trim();
+      if (!trimmed.startsWith("data:")) continue;
+      let event;
+      try { event = JSON.parse(trimmed.slice(5).trim()); } catch (_) { continue; }
+      if (event.type === "status") $("status").textContent = event.text;
+      if (event.type === "activity") {
+        state.work.push(event);
+        renderMessages();
+      }
+      if (event.type === "file" && event.path) {
+        const step = [...state.work].reverse().find((item) => item.path === event.path && !item.diff);
+        if (step) {
+          step.diff = event.diff || "";
+          step.checkpoint = event.checkpoint || 0;
+        } else {
+          state.work.push({
+            action: "change",
+            path: event.path,
+            detail: "",
+            diff: event.diff || "",
+            checkpoint: event.checkpoint || 0,
+          });
+        }
+        if (event.checkpoint) state.lastCheckpoint = event.checkpoint;
+        renderMessages();
+        await refreshTree();
+        await openFile(event.path);
+      }
+      if (event.type === "delta" || event.type === "replace") {
+        assistant = event.type === "replace" ? event.text : assistant + event.text;
+        const existing = state.messages[state.messages.length - 1];
+        if (existing && existing.role === "assistant" && existing.live) existing.content = assistant;
+        else state.messages.push({ role: "assistant", content: assistant, live: true });
+        renderMessages();
+      }
+      if (event.type === "error") {
+        state.messages.push({ role: "assistant", content: event.text });
+        renderMessages();
+      }
+    }
+  }
+  state.busy = false;
+  $("send").textContent = "Send";
+  $("status").textContent = "";
+  await refreshTree();
+}
+
+function applyBoot(body, openFirst) {
+  state.model = body.model || state.model || "fast";
+  state.workspace = body.workspace || state.workspace || "";
+  state.tree = body.tree || [];
+  state.notes = body.notes || [];
+  state.messages = body.messages || [];
+  state.chats = body.chats || [];
+  state.chatId = body.chat_id || 0;
+  state.lastCheckpoint = body.checkpoint || 0;
+  state.connectors = body.connectors || {};
+  state.work = [];
+  renderChats();
+  if (openFirst) {
+    const first = findFile(state.tree);
+    if (first) openFile(first);
+  }
+}
+
+async function boot() {
+  const response = await fetch("/api/bootstrap");
+  const body = await response.json();
+  applyBoot(body, true);
+  $("folder-label").textContent = state.workspace;
+  $("gateway").value = body.gateway || "http://127.0.0.1:11434";
+  $("workspace").value = state.workspace;
+  $("token").placeholder = body.token_set ? "Saved — paste a new key to replace it" : "RF_API_TOKEN";
+  document.querySelectorAll("#modes button").forEach((button) => {
+    button.classList.toggle("on", button.dataset.model === state.model);
+  });
+  drawTree();
+  renderMessages();
+  renderNotes();
+  renderConnectors();
+}
+
+async function undoChange(id) {
+  const checkpoint = id || state.lastCheckpoint;
+  if (!checkpoint) return;
+  const response = await fetch("/api/undo", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ id: checkpoint }),
+  });
+  const body = await response.json();
+  if (!body.ok) {
+    $("status").textContent = body.error || "Nothing to undo.";
+    return;
+  }
+  state.lastCheckpoint = 0;
+  $("status").textContent = `Restored ${body.path}`;
+  await refreshTree();
+  if (body.path) await openFile(body.path);
+}
+
+function findFile(nodes) {
+  for (const node of nodes) {
+    if (!node.dir) return node.path;
+    const child = findFile(node.children || []);
+    if (child) return child;
+  }
+  return "";
+}
+
+$("nav-files").onclick = () => showPane("files");
+$("nav-memory").onclick = () => showPane("memory");
+$("nav-connect").onclick = () => showPane("connectors");
+$("open-folder").onclick = async () => {
+  const response = await fetch("/api/folder/pick", { method: "POST" });
+  const body = await response.json();
+  state.workspace = body.workspace;
+  state.tree = body.tree || [];
+  $("folder-label").textContent = state.workspace;
+  $("workspace").value = state.workspace;
+  drawTree();
+};
+$("settings-btn").onclick = () => $("settings").showModal();
+$("settings-form").onsubmit = async (event) => {
+  event.preventDefault();
+  const response = await fetch("/api/settings", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      gateway: $("gateway").value,
+      token: $("token").value,
+      model: state.model,
+      workspace: $("workspace").value,
+    }),
+  });
+  $("token").value = "";
+  $("settings").close();
+  const body = await response.json();
+  state.workspace = body.workspace;
+  state.tree = body.tree || [];
+  $("folder-label").textContent = state.workspace;
+  $("token").placeholder = body.token_set ? "Saved — paste a new key to replace it" : "RF_API_TOKEN";
+  drawTree();
+};
+document.querySelectorAll("#modes button").forEach((button) => {
+  button.onclick = () => {
+    state.model = button.dataset.model;
+    document.querySelectorAll("#modes button").forEach((item) => item.classList.toggle("on", item === button));
+  };
+});
+$("save-file").onclick = async () => {
+  if (!state.path) return;
+  await fetch("/api/file", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ path: state.path, content: $("code").value }),
+  });
+  $("status").textContent = `Saved ${state.path}`;
+};
+$("note-form").onsubmit = async (event) => {
+  event.preventDefault();
+  const response = await fetch("/api/notes", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ title: $("note-title").value, body: $("note-body").value }),
+  });
+  state.notes = (await response.json()).notes || [];
+  $("note-title").value = "";
+  $("note-body").value = "";
+  renderNotes();
+};
+$("connector-form").onsubmit = async (event) => {
+  event.preventDefault();
+  await saveConnectors();
+  $("connector-msg").className = "ok";
+  $("connector-msg").textContent = "Connectors saved on this PC.";
+  renderConnectors();
+};
+document.querySelectorAll("#hints button").forEach((button) => {
+  button.onclick = () => send(button.dataset.hint || "");
+});
+$("filter").oninput = () => drawTree();
+$("chats").onchange = async () => {
+  if (state.busy) await fetch("/api/stop", { method: "POST" });
+  const response = await fetch(`/api/chats/${$("chats").value}/open`, { method: "POST" });
+  applyBoot(await response.json(), false);
+  $("folder-label").textContent = state.workspace;
+  drawTree();
+  renderMessages();
+};
+$("new-chat").onclick = async () => {
+  if (state.busy) await fetch("/api/stop", { method: "POST" });
+  const response = await fetch("/api/chats", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: "{}",
+  });
+  applyBoot(await response.json(), false);
+  drawTree();
+  renderMessages();
+};
+$("delete-chat").onclick = async () => {
+  if (!state.chatId || !confirm("Delete this chat?")) return;
+  if (state.busy) await fetch("/api/stop", { method: "POST" });
+  const response = await fetch(`/api/chats/${state.chatId}`, { method: "DELETE" });
+  applyBoot(await response.json(), false);
+  drawTree();
+  renderMessages();
+};
+$("undo").onclick = () => undoChange(state.lastCheckpoint);
+$("runner").onsubmit = async (event) => {
+  event.preventDefault();
+  const command = $("command").value.trim();
+  if (!command) return;
+  $("run-out").textContent = "Running…";
+  $("fix-run").hidden = true;
+  const response = await fetch("/api/run", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ command }),
+  });
+  const body = await response.json();
+  $("run-out").textContent = body.output || "";
+  const failed = body.ok === false || (body.output && !String(body.output).includes("(exit 0)"));
+  $("fix-run").hidden = !failed;
+};
+$("fix-run").onclick = () => {
+  const command = $("command").value.trim();
+  const output = $("run-out").textContent.slice(0, 1500);
+  send(`The command \`${command}\` failed in this folder.\n${output}\nFix the project so the command succeeds.`);
+};
+$("send").onclick = (event) => {
+  if (!state.busy) return;
+  event.preventDefault();
+  fetch("/api/stop", { method: "POST" });
+  $("status").textContent = "Stopping…";
+};
+$("composer").onsubmit = (event) => {
+  event.preventDefault();
+  send($("prompt").value);
+};
+$("prompt").onkeydown = (event) => {
+  if (event.key === "Enter" && !event.shiftKey) {
+    event.preventDefault();
+    $("composer").requestSubmit();
+  }
+};
+boot();
+</script>
+</body>
+</html>

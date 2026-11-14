@@ -24,6 +24,8 @@ pub async fn healthz(State(state): State<SharedState>) -> Json<serde_json::Value
         "engine": {
             "ok": upstream_ok,
             "base_url": state.config.llama_base_url,
+            "fast_url": state.config.llama_fast_url,
+            "deep_url": state.config.llama_deep_url,
             "fast_model": state.config.model_fast,
             "deep_model": state.config.model_deep,
         },

@@ -3,7 +3,7 @@
 use std::env;
 use std::fmt;
 use std::net::{IpAddr, SocketAddr};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::str::FromStr;
 use std::time::Duration;
 
@@ -69,6 +69,8 @@ pub struct Config {
     pub image_endpoint: String,
     /// Directory where generated images are stored.
     pub image_dir: PathBuf,
+    /// Directory served at `/preview/` for pages the chat builds.
+    pub sites_dir: PathBuf,
     /// Allow binding a non Tailscale address (development only).
     pub allow_public_bind: bool,
     /// Retention window for conversation history, in hours.
@@ -77,6 +79,14 @@ pub struct Config {
     pub scheduler_cron: String,
     /// Whether the cron scheduler should run at all.
     pub scheduler_enabled: bool,
+    /// Base URL of the fast model. Falls back to `llama_base_url`.
+    pub llama_fast_url: String,
+    /// Base URL of the deep model. Falls back to `llama_base_url`.
+    pub llama_deep_url: String,
+    /// Execute built-in tools when a request asks for the agent loop.
+    pub agent_loop: bool,
+    /// Maximum tool-call rounds inside one chat completion.
+    pub agent_max_rounds: usize,
 }
 
 impl Default for Config {
@@ -86,8 +96,8 @@ impl Default for Config {
             api_token: String::new(),
             database_path: PathBuf::from("data/rustforge.db"),
             llama_base_url: "http://127.0.0.1:11435".to_string(),
-            model_fast: "qwen2.5-coder-3b".to_string(),
-            model_deep: "qwen3-coder-14b".to_string(),
+            model_fast: "qwen2.5-coder-3b-instruct-q4_k_m".to_string(),
+            model_deep: "qwen2.5-coder-14b-instruct-q4_k_m".to_string(),
             fast_max_prompt_tokens: 512,
             upstream_timeout: Duration::from_secs(600),
             max_body_bytes: 8 * 1024 * 1024,
@@ -99,10 +109,15 @@ impl Default for Config {
             github_default_repo: None,
             image_endpoint: "https://image.pollinations.ai/prompt".to_string(),
             image_dir: PathBuf::from("data/images"),
+            sites_dir: PathBuf::from("data/sites"),
             allow_public_bind: false,
             session_ttl_hours: 72,
-            scheduler_cron: "* * * * * *".to_string(),
+            scheduler_cron: "15 * * * * *".to_string(),
             scheduler_enabled: true,
+            llama_fast_url: "http://127.0.0.1:11435".to_string(),
+            llama_deep_url: "http://127.0.0.1:11435".to_string(),
+            agent_loop: true,
+            agent_max_rounds: 4,
         }
     }
 }
@@ -124,13 +139,22 @@ impl Config {
             None => return Err(ConfigError::Missing("RF_API_TOKEN")),
         };
 
+        let database_path = PathBuf::from(env_or(
+            "RF_DATABASE_PATH",
+            &defaults.database_path.to_string_lossy(),
+        ));
+        let sites_dir = match env_opt("RF_SITES_DIR") {
+            Some(path) => PathBuf::from(path),
+            None => database_path
+                .parent()
+                .unwrap_or_else(|| Path::new("."))
+                .join("sites"),
+        };
+
         let config = Config {
             bind_addr,
             api_token,
-            database_path: PathBuf::from(env_or(
-                "RF_DATABASE_PATH",
-                &defaults.database_path.to_string_lossy(),
-            )),
+            database_path,
             llama_base_url: env_or("RF_LLAMA_BASE_URL", &defaults.llama_base_url),
             model_fast: env_or("RF_MODEL_FAST", &defaults.model_fast),
             model_deep: env_or("RF_MODEL_DEEP", &defaults.model_deep),
@@ -169,10 +193,21 @@ impl Config {
                 "RF_IMAGE_DIR",
                 &defaults.image_dir.to_string_lossy(),
             )),
+            sites_dir,
             allow_public_bind: parse_env("RF_ALLOW_PUBLIC_BIND", defaults.allow_public_bind)?,
             session_ttl_hours: parse_env("RF_SESSION_TTL_HOURS", defaults.session_ttl_hours)?,
             scheduler_cron: env_or("RF_SCHEDULER_CRON", &defaults.scheduler_cron),
             scheduler_enabled: parse_env("RF_SCHEDULER_ENABLED", defaults.scheduler_enabled)?,
+            llama_fast_url: env_or(
+                "RF_LLAMA_FAST_URL",
+                &env_or("RF_LLAMA_BASE_URL", &defaults.llama_base_url),
+            ),
+            llama_deep_url: env_or(
+                "RF_LLAMA_DEEP_URL",
+                &env_or("RF_LLAMA_BASE_URL", &defaults.llama_base_url),
+            ),
+            agent_loop: parse_env("RF_AGENT_LOOP", defaults.agent_loop)?,
+            agent_max_rounds: parse_env("RF_AGENT_MAX_ROUNDS", defaults.agent_max_rounds)?,
         };
 
         config.validate_bind()?;

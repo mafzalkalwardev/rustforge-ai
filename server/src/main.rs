@@ -10,6 +10,8 @@ use rustforge_server::scheduler;
 use rustforge_server::state::AppState;
 use rustforge_server::tools::generate_image::GenerateImageTool;
 use rustforge_server::tools::github_ops::GitHubOpsTool;
+use rustforge_server::tools::memory_search::MemorySearchTool;
+use rustforge_server::tools::site::SiteTool;
 use rustforge_server::tools::social_post::SocialPostTool;
 use rustforge_server::tools::web_search::WebSearchTool;
 use rustforge_server::tools::ToolRegistry;
@@ -46,6 +48,13 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
     }
     tokio::fs::create_dir_all(&config.image_dir).await.ok();
+    tokio::fs::create_dir_all(&config.sites_dir).await.ok();
+    let index = config.sites_dir.join("index.html");
+    if !index.exists() {
+        tokio::fs::write(&index, rustforge_server::preview::welcome_html())
+            .await
+            .ok();
+    }
 
     let http = reqwest::Client::builder()
         .user_agent(concat!("rustforge-ai/", env!("CARGO_PKG_VERSION")))
@@ -53,6 +62,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .build()?;
 
     let mut registry = ToolRegistry::new();
+    registry.register(Arc::new(MemorySearchTool::new(pool.clone())));
+    registry.register(Arc::new(SiteTool::new(config.sites_dir.clone())));
     if let Some(searxng_url) = config.searxng_url.clone() {
         registry.register(Arc::new(WebSearchTool::new(http.clone(), searxng_url)));
     }
@@ -74,7 +85,14 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         config.github_default_repo.clone(),
     )));
 
-    let llama = LlamaClient::new(config.llama_base_url.clone(), config.upstream_timeout);
+    let llama = LlamaClient::new(
+        config.llama_base_url.clone(),
+        config.llama_fast_url.clone(),
+        config.llama_deep_url.clone(),
+        config.model_fast.clone(),
+        config.model_deep.clone(),
+        config.upstream_timeout,
+    );
     let state = Arc::new(AppState::new(
         config.clone(),
         pool.clone(),

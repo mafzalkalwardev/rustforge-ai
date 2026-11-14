@@ -1,0 +1,32 @@
+[package]
+name = "rustforge-app"
+description = "RustForge on your PC: chat beside the project, with local memory and publishing connectors"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+documentation.workspace = true
+readme.workspace = true
+authors.workspace = true
+keywords = ["ai", "desktop", "editor", "self-hosted"]
+categories = ["gui", "development-tools"]
+
+[[bin]]
+name = "rustforge-app"
+path = "src/main.rs"
+
+[dependencies]
+tokio.workspace = true
+axum.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+reqwest.workspace = true
+sqlx.workspace = true
+futures-util.workspace = true
+anyhow.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+rfd = "0.15"
+base64 = "0.22"

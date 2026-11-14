@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RustForge</title>
+<style>
+  :root {
+    --bg: #10120f;
+    --panel: #181b16;
+    --panel-2: #21251d;
+    --line: #2c3228;
+    --text: #ece7da;
+    --muted: #9a947f;
+    --gold: #e2b657;
+    --gold-dim: #8d7030;
+    --user: #262b22;
+    --danger: #e07a5f;
+    --ok: #8fbf7f;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.5 "Segoe UI", ui-sans-serif, sans-serif;
+  }
+  button, input, textarea, select { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  #gate {
+    min-height: 100%;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+  }
+  #gate form, #app { width: min(440px, 100%); }
+  #gate form {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 28px;
+  }
+  h1 { font-size: 28px; font-weight: 650; letter-spacing: -0.04em; margin: 0 0 8px; }
+  .mark { color: var(--gold); }
+  p.lead { color: var(--muted); margin: 0 0 20px; }
+  label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+  input[type="password"], textarea, select {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 12px 14px;
+    outline: none;
+  }
+  input:focus, textarea:focus, select:focus { border-color: var(--gold-dim); }
+  .primary, .ghost, .icon {
+    border: 0;
+    border-radius: 10px;
+  }
+  .primary { background: var(--gold); color: #1a1406; font-weight: 650; padding: 12px 16px; }
+  .primary:disabled { opacity: 0.5; cursor: default; }
+  .ghost, .icon { background: transparent; border: 1px solid var(--line); color: var(--text); }
+  .ghost { padding: 8px 12px; }
+  .icon { width: 36px; height: 36px; padding: 0; }
+  #app {
+    width: 100%;
+    height: 100%;
+    display: grid;
+    grid-template-columns: 280px 1fr;
+  }
+  aside {
+    background: var(--panel);
+    border-right: 1px solid var(--line);
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .side-head, header.top, .composer {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    padding: 14px;
+  }
+  .side-head { border-bottom: 1px solid var(--line); }
+  .side-head .primary { flex: 1; }
+  #sessions, #log-list { overflow: auto; padding: 8px; flex: 1; }
+  .session {
+    width: 100%;
+    text-align: left;
+    background: transparent;
+    border: 0;
+    border-radius: 10px;
+    padding: 10px 12px;
+    color: var(--text);
+  }
+  .session small { display: block; color: var(--muted); font-size: 12px; }
+  .session.active, .session:hover { background: var(--panel-2); }
+  .side-tabs { display: flex; gap: 6px; padding: 10px 12px 0; }
+  .side-tabs button { flex: 1; background: transparent; border: 1px solid var(--line); border-radius: 999px; padding: 6px 8px; color: var(--muted); }
+  .side-tabs button.on { color: #1a1406; background: var(--gold); border-color: var(--gold); }
+  .session-row { display: flex; align-items: center; gap: 2px; }
+  .session-row .session { flex: 1; min-width: 0; }
+  .session-row .session span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mini { width: 28px; height: 28px; border: 0; background: transparent; color: var(--muted); border-radius: 8px; }
+  .mini:hover { background: var(--panel-2); color: var(--text); }
+  .log-item { padding: 10px 12px; border-bottom: 1px solid var(--line); font-size: 13px; }
+  .log-item .ok { color: var(--ok); }
+  .log-item .bad { color: var(--danger); }
+  .log-item small { display: block; color: var(--muted); }
+  #chat-title { font-size: 14px; max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .side-foot { padding: 12px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+  main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  header.top { border-bottom: 1px solid var(--line); justify-content: space-between; }
+  .modes { display: flex; gap: 6px; }
+  .modes button { background: transparent; border: 1px solid transparent; border-radius: 999px; padding: 6px 12px; color: var(--muted); }
+  .modes button.on { color: #1a1406; background: var(--gold); border-color: var(--gold); }
+  #status { color: var(--muted); font-size: 13px; }
+  #preview { color: var(--gold); text-decoration: none; font-size: 13px; border: 1px solid var(--line); border-radius: 999px; padding: 6px 10px; }
+  #thread {
+    flex: 1;
+    overflow: auto;
+    padding: 28px 8vw 12px;
+  }
+  .empty { max-width: 640px; margin: 12vh auto 0; }
+  .empty h2 { font-size: 34px; letter-spacing: -0.04em; margin: 0 0 8px; }
+  .suggestions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+  .suggestions button { background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 8px 12px; }
+  .msg { max-width: 820px; margin: 0 auto 18px; }
+  .msg.user {
+    background: var(--user);
+    border-radius: 14px;
+    padding: 12px 14px;
+    white-space: pre-wrap;
+  }
+  .msg.assistant { padding: 2px 2px 8px; }
+  .who { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .msg pre {
+    background: #0b0d0a;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 12px 14px;
+    overflow: auto;
+    position: relative;
+  }
+  .msg code { font-family: Consolas, ui-monospace, monospace; font-size: 14px; }
+  .msg p { margin: 0 0 10px; }
+  .msg p:last-child { margin-bottom: 0; }
+  .copy {
+    position: absolute; top: 8px; right: 8px;
+    background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px;
+    color: var(--muted); padding: 2px 8px; font-size: 12px;
+  }
+  .composer { border-top: 1px solid var(--line); align-items: flex-end; }
+  textarea { resize: none; min-height: 52px; max-height: 180px; flex: 1; }
+  .err { color: var(--danger); font-size: 13px; padding: 0 14px 8px; }
+  @media (max-width: 800px) {
+    #app { grid-template-columns: 1fr; }
+    aside { display: none; }
+    aside.open { display: flex; position: fixed; inset: 0 auto 0 0; width: min(320px, 88vw); z-index: 3; }
+    #thread { padding: 18px 14px; }
+  }
+</style>
+</head>
+<body>
+<section id="gate">
+  <form id="login">
+    <h1>Rust<span class="mark">Forge</span></h1>
+    <p class="lead">Private chat with the models on your server. Paste the API key once. It stays in this browser.</p>
+    <label for="token">API key</label>
+    <input id="token" type="password" autocomplete="off" placeholder="RF_API_TOKEN" required>
+    <p class="err" id="login-err"></p>
+    <button class="primary" type="submit">Open chat</button>
+  </form>
+</section>
+<div id="app" hidden>
+  <aside id="sidebar">
+    <div class="side-head">
+      <button class="primary" id="new-chat" type="button">New chat</button>
+      <button class="icon" id="close-side" type="button" aria-label="Close">×</button>
+    </div>
+    <div class="side-tabs">
+      <button type="button" id="tab-chats" class="on">Chats</button>
+      <button type="button" id="tab-logs">Logs</button>
+    </div>
+    <div id="sessions"></div>
+    <div id="log-list" hidden></div>
+    <div class="side-foot">
+      <button class="ghost" id="forget" type="button">Forget key</button>
+    </div>
+  </aside>
+  <main>
+    <header class="top">
+      <div class="modes" id="modes">
+        <button type="button" data-mode="fast" class="on">Fast</button>
+        <button type="button" data-mode="auto">Auto</button>
+        <button type="button" data-mode="deep">Deep</button>
+        <button type="button" data-mode="agent">Agent</button>
+      </div>
+      <div id="chat-title">New chat</div>
+      <a id="preview" href="/preview/" target="_blank" rel="noreferrer">Preview</a>
+      <div id="status">Ready</div>
+      <button class="icon" id="open-side" type="button" aria-label="Chats">☰</button>
+    </header>
+    <div id="thread"></div>
+    <p class="err" id="chat-err"></p>
+    <form class="composer" id="composer">
+      <textarea id="prompt" rows="1" placeholder="Ask in any language. Enter to send."></textarea>
+      <button class="primary" id="send" type="submit">Send</button>
+    </form>
+  </main>
+</div>
+<script>
+const $ = (id) => document.getElementById(id);
+const state = {
+  token: localStorage.getItem("rf.token") || "",
+  mode: localStorage.getItem("rf.mode") || "fast",
+  sessionId: null,
+  messages: [],
+  sessions: [],
+  logs: { requests: [], tools: [] },
+  panel: "chats",
+  logScope: "session",
+  busy: false,
+  abort: null,
+};
+
+function esc(text) {
+  return text.replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+}
+
+function markdown(src) {
+  const blocks = [];
+  const stashed = src.replace(/```([a-zA-Z0-9_+-]*)\n?([\s\S]*?)```/g, (_, lang, code) => {
+    const i = blocks.length;
+    blocks.push(`<pre><button class="copy" type="button">Copy</button><code>${esc(code.replace(/\n$/, ""))}</code></pre>`);
+    return `\u0000${i}\u0000`;
+  });
+  const html = stashed.split(/\n{2,}/).map((part) => {
+    if (part.includes("\u0000")) return part;
+    const lines = part.split("\n").map((line) => {
+      if (line.startsWith("- ")) return `<li>${inline(line.slice(2))}</li>`;
+      return inline(line);
+    });
+    if (lines.every((line) => line.startsWith("<li>"))) return `<ul>${lines.join("")}</ul>`;
+    return `<p>${lines.join("<br>")}</p>`;
+  }).join("");
+  return html.replace(/\u0000(\d+)\u0000/g, (_, i) => blocks[Number(i)]);
+}
+
+function inline(text) {
+  return esc(text)
+    .replace(/`([^`]+)`/g, "<code>$1</code>")
+    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+    .replace(/\[([^\]]+)\]\(((?:https?:|\/)[^)]+)\)/g, '<a href="$2" target="_blank" rel="noreferrer">$1</a>');
+}
+
+function showApp(on) {
+  $("gate").hidden = on;
+  $("app").hidden = !on;
+}
+
+async function api(path, options = {}) {
+  const headers = Object.assign({ Authorization: `Bearer ${state.token}` }, options.headers || {});
+  const response = await fetch(path, Object.assign({}, options, { headers }));
+  if (response.status === 401) {
+    localStorage.removeItem("rf.token");
+    state.token = "";
+    showApp(false);
+    $("login-err").textContent = "That key was rejected.";
+    throw new Error("unauthorized");
+  }
+  return response;
+}
+
+function renderThread() {
+  const thread = $("thread");
+  if (!state.messages.length) {
+    thread.innerHTML = `<div class="empty"><h2>What are we building?</h2><p class="lead">Fast is the quick model. Deep is for harder code. Agent can search the web and your saved notes. Write in any language.</p><div class="suggestions"><button type="button" data-ask="Explain ownership in Rust with a short example">Rust ownership</button><button type="button" data-ask="Escribe una función Python que lea un CSV y cuente filas">Español</button><button type="button" data-ask="Write a SQL query to find duplicate emails">SQL</button><button type="button" data-ask="Make a website for me and run it on localhost">Local site</button></div></div>`;
+    thread.querySelectorAll("[data-ask]").forEach((button) => {
+      button.onclick = () => { $("prompt").value = button.dataset.ask; $("composer").requestSubmit(); };
+    });
+    return;
+  }
+  thread.innerHTML = state.messages.map((message, index) => {
+    if (message.role === "user") {
+      return `<article class="msg user"><div class="who">You</div>${esc(message.content)}</article>`;
+    }
+    return `<article class="msg assistant" data-i="${index}"><div class="who">RustForge</div><div class="body">${markdown(message.content || "")}</div></article>`;
+  }).join("");
+  thread.querySelectorAll(".copy").forEach((button) => {
+    button.onclick = () => navigator.clipboard.writeText(button.parentElement.querySelector("code").textContent);
+  });
+  thread.scrollTop = thread.scrollHeight;
+}
+
+function ago(ms) {
+  const seconds = Math.max(0, (Date.now() - ms) / 1000);
+  if (seconds < 60) return "just now";
+  if (seconds < 3600) return `${Math.floor(seconds / 60)}m`;
+  if (seconds < 86400) return `${Math.floor(seconds / 3600)}h`;
+  return `${Math.floor(seconds / 86400)}d`;
+}
+
+function currentTitle() {
+  const session = state.sessions.find((item) => item.id === state.sessionId);
+  return session?.title || "New chat";
+}
+
+function renderSessions() {
+  $("chat-title").textContent = currentTitle();
+  $("sessions").innerHTML = state.sessions.map((session) => {
+    const title = session.title || "New chat";
+    const active = session.id === state.sessionId ? "active" : "";
+    const count = session.message_count || 0;
+    return `<div class="session-row">
+      <button class="session ${active}" type="button" data-id="${esc(session.id)}"><span>${esc(title)}</span><small>${ago(session.updated_at)} · ${count}</small></button>
+      <button class="mini" type="button" data-rename="${esc(session.id)}" aria-label="Rename">✎</button>
+      <button class="mini" type="button" data-delete="${esc(session.id)}" aria-label="Delete">×</button>
+    </div>`;
+  }).join("") || `<p class="lead" style="padding:12px">No chats yet.</p>`;
+  $("sessions").querySelectorAll(".session").forEach((button) => {
+    button.onclick = () => openSession(button.dataset.id);
+  });
+  $("sessions").querySelectorAll("[data-rename]").forEach((button) => {
+    button.onclick = (event) => { event.stopPropagation(); renameSession(button.dataset.rename); };
+  });
+  $("sessions").querySelectorAll("[data-delete]").forEach((button) => {
+    button.onclick = (event) => { event.stopPropagation(); removeSession(button.dataset.delete); };
+  });
+}
+
+function renderLogs() {
+  const requests = (state.logs.requests || []).map((row) => {
+    const mark = row.status === "ok" ? "ok" : "bad";
+    const model = (row.model || "").replace("qwen2.5-coder-", "").replace("-instruct-q4_k_m", "");
+    return `<article class="log-item"><span class="${mark}">${esc(row.status)}</span> ${esc(model)} · ${row.duration_ms ?? 0} ms<small>${ago(row.created_at)} · ${row.tier || ""} · ${row.completion_chars || 0} chars${row.error ? " · " + esc(row.error) : ""}</small></article>`;
+  }).join("");
+  const tools = (state.logs.tools || []).map((row) => {
+    const mark = row.error ? "bad" : "ok";
+    return `<article class="log-item"><span class="${mark}">${esc(row.tool_name)}</span> · ${row.duration_ms ?? 0} ms<small>${ago(row.created_at)}${row.error ? " · " + esc(row.error) : ""}</small></article>`;
+  }).join("");
+  $("log-list").innerHTML = `<div style="padding:8px 12px"><button class="ghost" id="log-scope" type="button">${state.logScope === "session" ? "This chat" : "All chats"}</button></div>${requests || `<p class="lead" style="padding:12px">No request logs yet.</p>`}<div style="padding:8px 12px;color:var(--muted);font-size:12px">Tools</div>${tools || `<p class="lead" style="padding:12px">No tool calls yet.</p>`}`;
+  const scope = $("log-scope");
+  if (scope) scope.onclick = () => {
+    state.logScope = state.logScope === "session" ? "all" : "session";
+    refreshLogs();
+  };
+}
+
+function setMode(mode) {
+  state.mode = mode;
+  localStorage.setItem("rf.mode", mode);
+  document.querySelectorAll("#modes button").forEach((button) => {
+    button.classList.toggle("on", button.dataset.mode === mode);
+  });
+}
+
+async function refreshSessions() {
+  const response = await api("/v1/sessions");
+  const body = await response.json();
+  state.sessions = body.sessions || [];
+  renderSessions();
+}
+
+async function refreshLogs() {
+  const query = state.logScope === "session" && state.sessionId
+    ? `?session_id=${encodeURIComponent(state.sessionId)}`
+    : "";
+  const response = await api(`/v1/logs${query}`);
+  state.logs = await response.json();
+  renderLogs();
+}
+
+function showPanel(panel) {
+  state.panel = panel;
+  $("tab-chats").classList.toggle("on", panel === "chats");
+  $("tab-logs").classList.toggle("on", panel === "logs");
+  $("sessions").hidden = panel !== "chats";
+  $("log-list").hidden = panel !== "logs";
+  if (panel === "logs") refreshLogs().catch(() => {});
+}
+
+async function renameSession(id) {
+  const session = state.sessions.find((item) => item.id === id);
+  const next = window.prompt("Chat name", session?.title || "");
+  if (!next || !next.trim()) return;
+  await api(`/v1/sessions/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ title: next.trim() }),
+  });
+  await refreshSessions();
+}
+
+async function removeSession(id) {
+  const session = state.sessions.find((item) => item.id === id);
+  if (!window.confirm(`Delete “${session?.title || "this chat"}”?`)) return;
+  await api(`/v1/sessions/${encodeURIComponent(id)}`, { method: "DELETE" });
+  if (state.sessionId === id) newChat();
+  await refreshSessions();
+}
+
+async function openSession(id) {
+  state.sessionId = id;
+  const response = await api(`/v1/sessions/${encodeURIComponent(id)}/messages`);
+  const body = await response.json();
+  state.messages = (body.messages || [])
+    .filter((message) => message.role === "user" || message.role === "assistant")
+    .map((message) => ({ role: message.role, content: message.content }));
+  renderThread();
+  renderSessions();
+  $("sidebar").classList.remove("open");
+}
+
+function newChat() {
+  state.sessionId = crypto.randomUUID();
+  state.messages = [];
+  renderThread();
+  renderSessions();
+  $("prompt").focus();
+}
+
+async function send(text) {
+  const content = text.trim();
+  if (!content || state.busy) return;
+  if (!state.sessionId) state.sessionId = crypto.randomUUID();
+  state.messages.push({ role: "user", content });
+  state.messages.push({ role: "assistant", content: "" });
+  renderThread();
+  $("prompt").value = "";
+  $("chat-err").textContent = "";
+  state.busy = true;
+  $("send").textContent = "Stop";
+  const building = /website|web site|localhost/i.test(content);
+  $("status").textContent = building ? "Building the page…" : (state.mode === "agent" ? "Working with tools…" : "Writing…");
+  const payload = {
+    messages: state.messages.slice(0, -1).map((message) => ({ role: message.role, content: message.content })),
+    stream: true,
+    session_id: state.sessionId,
+  };
+  if (state.mode === "fast" || state.mode === "deep") payload.model = state.mode;
+  if (state.mode === "agent") {
+    payload.model = "deep";
+    payload.tags = ["agent"];
+  }
+  state.abort = new AbortController();
+  try {
+    const response = await api("/v1/chat/completions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+      signal: state.abort.signal,
+    });
+    if (!response.ok) {
+      const err = await response.text();
+      throw new Error(err.slice(0, 400));
+    }
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+    const target = state.messages[state.messages.length - 1];
+    while (true) {
+      const chunk = await reader.read();
+      if (chunk.done) break;
+      buffer += decoder.decode(chunk.value, { stream: true });
+      const lines = buffer.split("\n");
+      buffer = lines.pop();
+      for (const line of lines) {
+        const trimmed = line.trim();
+        if (!trimmed.startsWith("data:")) continue;
+        const data = trimmed.slice(5).trim();
+        if (data === "[DONE]") continue;
+        try {
+          const json = JSON.parse(data);
+          const delta = json.choices?.[0]?.delta?.content || json.choices?.[0]?.message?.content || "";
+          if (delta) {
+            target.content += delta;
+            const body = document.querySelector(`.msg.assistant[data-i="${state.messages.length - 1}"] .body`);
+            if (body) body.innerHTML = markdown(target.content);
+            $("thread").scrollTop = $("thread").scrollHeight;
+          }
+        } catch (_) {}
+      }
+    }
+    $("status").textContent = "Ready";
+    await refreshSessions();
+    if (state.panel === "logs") await refreshLogs();
+  } catch (err) {
+    if (err.name === "AbortError") {
+      $("status").textContent = "Stopped";
+    } else {
+      $("chat-err").textContent = err.message || "The request failed.";
+      $("status").textContent = "Ready";
+    }
+  } finally {
+    state.busy = false;
+    state.abort = null;
+    $("send").textContent = "Send";
+  }
+}
+
+$("login").onsubmit = async (event) => {
+  event.preventDefault();
+  state.token = $("token").value.trim();
+  localStorage.setItem("rf.token", state.token);
+  try {
+    await refreshSessions();
+    showApp(true);
+    newChat();
+  } catch (err) {
+    if (err.message !== "unauthorized") $("login-err").textContent = "Could not reach the server.";
+  }
+};
+
+$("tab-chats").onclick = () => showPanel("chats");
+$("tab-logs").onclick = () => showPanel("logs");
+$("new-chat").onclick = newChat;
+$("forget").onclick = () => {
+  localStorage.removeItem("rf.token");
+  state.token = "";
+  showApp(false);
+};
+$("open-side").onclick = () => $("sidebar").classList.add("open");
+$("close-side").onclick = () => $("sidebar").classList.remove("open");
+document.querySelectorAll("#modes button").forEach((button) => {
+  button.onclick = () => setMode(button.dataset.mode);
+});
+$("composer").onsubmit = (event) => {
+  event.preventDefault();
+  if (state.busy) {
+    state.abort?.abort();
+    return;
+  }
+  send($("prompt").value);
+};
+$("prompt").onkeydown = (event) => {
+  if (event.key === "Enter" && !event.shiftKey) {
+    event.preventDefault();
+    $("composer").requestSubmit();
+  }
+};
+$("prompt").oninput = () => {
+  $("prompt").style.height = "auto";
+  $("prompt").style.height = Math.min($("prompt").scrollHeight, 180) + "px";
+};
+
+setMode(state.mode);
+if (state.token) {
+  refreshSessions().then(() => { showApp(true); newChat(); }).catch(() => {});
+}
+</script>
+</body>
+</html>

@@ -33,11 +33,18 @@ pub struct ChatArgs {
     /// Use Server-Sent Events streaming.
     #[arg(long)]
     pub stream: bool,
+
+    /// Let the gateway call its built-in tools (web search, social, image, GitHub).
+    #[arg(long)]
+    pub agent: bool,
 }
 
 /// Run the `chat` subcommand.
 pub async fn run(args: ChatArgs) -> Result<()> {
-    let config = ClientConfig::from_env().with_overrides(args.server, args.token, args.model);
+    let mut config = ClientConfig::from_env().with_overrides(args.server, args.token, args.model);
+    if args.agent && config.model.is_none() {
+        config.model = Some("deep".to_string());
+    }
     let client = RustForgeClient::new(&config)?;
 
     let mut messages = Vec::new();
@@ -46,8 +53,13 @@ pub async fn run(args: ChatArgs) -> Result<()> {
     }
     messages.push(json!({ "role": "user", "content": args.prompt }));
 
+    let tags = if args.agent {
+        vec!["agent".to_string()]
+    } else {
+        Vec::new()
+    };
     let reply = client
-        .chat(&messages, config.model.as_deref(), args.stream)
+        .chat_with_tags(&messages, config.model.as_deref(), args.stream, &tags)
         .await?;
     println!("{reply}");
     Ok(())

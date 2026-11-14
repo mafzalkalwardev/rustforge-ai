@@ -24,11 +24,36 @@ impl GitHubOpsTool {
     }
 
     fn request(&self, method: reqwest::Method, url: &str) -> reqwest::RequestBuilder {
-        let builder = self.http.request(method, url);
+        let builder = self
+            .http
+            .request(method, url)
+            .header("Accept", "application/vnd.github+json")
+            .header("X-GitHub-Api-Version", "2022-11-28");
         match &self.token {
             Some(token) => builder.bearer_auth(token),
             None => builder,
         }
+    }
+
+    /// Accept either a commit SHA or a branch name.
+    async fn resolve_sha(&self, repo: &str, from: &str) -> Result<String, AppError> {
+        let from = from.trim();
+        if from.len() == 40 && from.chars().all(|char| char.is_ascii_hexdigit()) {
+            return Ok(from.to_string());
+        }
+        let url = format!("https://api.github.com/repos/{repo}/commits/{from}");
+        let response = self.request(reqwest::Method::GET, &url).send().await?;
+        let status = response.status();
+        let body: Value = response.json().await?;
+        if !status.is_success() {
+            return Err(AppError::Tool(format!(
+                "github returned {status} resolving '{from}': {body}"
+            )));
+        }
+        body.get("sha")
+            .and_then(Value::as_str)
+            .map(str::to_string)
+            .ok_or_else(|| AppError::Tool(format!("github did not return a sha for '{from}'")))
     }
 
     fn resolve_repo(&self, arguments: &Value) -> Result<String, AppError> {
@@ -110,7 +135,8 @@ impl GitHubOpsTool {
     }
 
     async fn create_branch(&self, repo: &str, branch: &str, from: &str) -> Result<Value, AppError> {
-        let payload = json!({ "ref": format!("refs/heads/{branch}"), "sha": from });
+        let sha = self.resolve_sha(repo, from).await?;
+        let payload = json!({ "ref": format!("refs/heads/{branch}"), "sha": sha });
         let url = format!("https://api.github.com/repos/{repo}/git/refs");
         let response = self
             .request(reqwest::Method::POST, &url)
@@ -182,9 +208,31 @@ impl GitHubOpsTool {
             .ok_or_else(|| AppError::Tool("github did not return a blob sha".to_string()))?
             .to_string();
 
+        // The tree API wants the tree SHA of the parent commit, not the commit SHA.
+        let commit_meta_response = self
+            .request(
+                reqwest::Method::GET,
+                &format!("https://api.github.com/repos/{repo}/git/commits/{base_sha}"),
+            )
+            .send()
+            .await?;
+        let commit_meta_status = commit_meta_response.status();
+        let commit_meta: Value = commit_meta_response.json().await?;
+        if !commit_meta_status.is_success() {
+            return Err(AppError::Tool(format!(
+                "github returned {commit_meta_status}: {commit_meta}"
+            )));
+        }
+        let base_tree = commit_meta
+            .get("tree")
+            .and_then(|tree| tree.get("sha"))
+            .and_then(Value::as_str)
+            .ok_or_else(|| AppError::Tool("github did not return the base tree sha".to_string()))?
+            .to_string();
+
         // 3. create a tree pointing at the new blob
         let tree_payload = json!({
-            "base_tree": base_sha,
+            "base_tree": base_tree,
             "tree": [{ "path": path, "mode": "100644", "type": "blob", "sha": blob_sha }]
         });
         let tree_response = self

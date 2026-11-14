@@ -84,7 +84,7 @@ pub struct ToolFunction {
 }
 
 /// Inbound `POST /v1/chat/completions` payload.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct ChatCompletionRequest {
     #[serde(default)]
     pub model: Option<String>,

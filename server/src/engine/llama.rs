@@ -10,12 +10,26 @@ use crate::models::{ChatCompletionRequest, ChatCompletionResponse, ModelList};
 pub struct LlamaClient {
     http: reqwest::Client,
     base_url: String,
+    fast_url: String,
+    deep_url: String,
+    model_fast: String,
+    model_deep: String,
 }
 
 impl LlamaClient {
-    /// Create a client pointing at `base_url` (for example `http://127.0.0.1:11435`).
-    pub fn new(base_url: impl Into<String>, timeout: Duration) -> Self {
-        let base_url = base_url.into().trim_end_matches('/').to_string();
+    /// Create a client that can fan out to a fast and a deep upstream.
+    ///
+    /// `fast_url` and `deep_url` may be the same as `base_url` when one
+    /// llama.cpp router serves both GGUF files.
+    pub fn new(
+        base_url: impl Into<String>,
+        fast_url: impl Into<String>,
+        deep_url: impl Into<String>,
+        model_fast: impl Into<String>,
+        model_deep: impl Into<String>,
+        timeout: Duration,
+    ) -> Self {
+        let trim = |value: String| value.trim_end_matches('/').to_string();
         let http = reqwest::Client::builder()
             .timeout(timeout)
             .connect_timeout(Duration::from_secs(15))
@@ -23,7 +37,14 @@ impl LlamaClient {
             .build()
             .unwrap_or_else(|_| reqwest::Client::new());
 
-        Self { http, base_url }
+        Self {
+            http,
+            base_url: trim(base_url.into()),
+            fast_url: trim(fast_url.into()),
+            deep_url: trim(deep_url.into()),
+            model_fast: model_fast.into(),
+            model_deep: model_deep.into(),
+        }
     }
 
     /// Base URL of the upstream server.
@@ -31,9 +52,21 @@ impl LlamaClient {
         &self.base_url
     }
 
+    /// Upstream that should serve this concrete model id.
+    fn base_for(&self, model: Option<&str>) -> &str {
+        match model.map(str::trim) {
+            Some(model) if !model.is_empty() && model == self.model_fast => &self.fast_url,
+            Some(model) if !model.is_empty() && model == self.model_deep => &self.deep_url,
+            _ => &self.base_url,
+        }
+    }
+
     /// Perform a non-streaming chat completion.
     pub async fn chat(&self, request: &ChatCompletionRequest) -> AppResult<ChatCompletionResponse> {
-        let url = format!("{}/v1/chat/completions", self.base_url);
+        let url = format!(
+            "{}/v1/chat/completions",
+            self.base_for(request.model.as_deref())
+        );
         let response = self.http.post(&url).json(request).send().await?;
 
         let status = response.status();
@@ -57,7 +90,10 @@ impl LlamaClient {
         &self,
         request: &ChatCompletionRequest,
     ) -> AppResult<reqwest::Response> {
-        let url = format!("{}/v1/chat/completions", self.base_url);
+        let url = format!(
+            "{}/v1/chat/completions",
+            self.base_for(request.model.as_deref())
+        );
         let response = self.http.post(&url).json(request).send().await?;
 
         let status = response.status();
@@ -87,9 +123,21 @@ impl LlamaClient {
             .map_err(|err| AppError::Upstream(format!("invalid model list: {err}")))
     }
 
-    /// Cheap health probe of the upstream server.
+    /// Cheap health probe of every distinct upstream.
     pub async fn health(&self) -> bool {
-        let url = format!("{}/health", self.base_url);
+        let mut urls = vec![self.base_url.as_str(), self.fast_url.as_str(), self.deep_url.as_str()];
+        urls.sort_unstable();
+        urls.dedup();
+        for url in urls {
+            if !self.probe(url).await {
+                return false;
+            }
+        }
+        true
+    }
+
+    async fn probe(&self, base_url: &str) -> bool {
+        let url = format!("{base_url}/health");
         match self.http.get(&url).send().await {
             Ok(response) => response.status().is_success(),
             Err(_) => false,
