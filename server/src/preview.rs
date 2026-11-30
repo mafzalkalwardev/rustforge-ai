@@ -210,7 +210,10 @@ async fn serve_file(root: &Path, rel: &str) -> Response {
 fn missing() -> Response {
     Response::builder()
         .status(StatusCode::NOT_FOUND)
-        .header(header::CONTENT_TYPE, HeaderValue::from_static("text/plain; charset=utf-8"))
+        .header(
+            header::CONTENT_TYPE,
+            HeaderValue::from_static("text/plain; charset=utf-8"),
+        )
         .body(Body::from("That page is not in the site yet."))
         .unwrap_or_else(|_| Response::new(Body::empty()))
 }
@@ -303,7 +306,9 @@ fn with_link(reply: &str) -> String {
 
 /// Page shown at `/preview/` before the chat has published one.
 pub fn welcome_html() -> String {
-    fallback_page("Ask in the chat to make a website and run it on localhost. That page replaces this one.")
+    fallback_page(
+        "Ask in the chat to make a website and run it on localhost. That page replaces this one.",
+    )
 }
 
 fn fallback_page(brief: &str) -> String {

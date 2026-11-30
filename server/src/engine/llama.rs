@@ -125,7 +125,11 @@ impl LlamaClient {
 
     /// Cheap health probe of every distinct upstream.
     pub async fn health(&self) -> bool {
-        let mut urls = vec![self.base_url.as_str(), self.fast_url.as_str(), self.deep_url.as_str()];
+        let mut urls = vec![
+            self.base_url.as_str(),
+            self.fast_url.as_str(),
+            self.deep_url.as_str(),
+        ];
         urls.sort_unstable();
         urls.dedup();
         for url in urls {

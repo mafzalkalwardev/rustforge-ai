@@ -6,7 +6,11 @@ use serde_json::{json, Value};
 
 use crate::store::Connectors;
 
-pub async fn test(http: &reqwest::Client, connectors: &Connectors, platform: &str) -> Result<String> {
+pub async fn test(
+    http: &reqwest::Client,
+    connectors: &Connectors,
+    platform: &str,
+) -> Result<String> {
     match platform {
         "github" => github_user(http, connectors).await,
         "x" | "twitter" => x_me(http, connectors).await,
@@ -170,7 +174,11 @@ async fn linkedin_me(http: &reqwest::Client, connectors: &Connectors) -> Result<
     ))
 }
 
-async fn linkedin_post(http: &reqwest::Client, connectors: &Connectors, body: &str) -> Result<String> {
+async fn linkedin_post(
+    http: &reqwest::Client,
+    connectors: &Connectors,
+    body: &str,
+) -> Result<String> {
     let token = need(&connectors.linkedin_token, "LinkedIn token")?;
     let author = need(&connectors.linkedin_author, "LinkedIn author URN")?;
     read_json(
@@ -205,7 +213,9 @@ async fn hashnode_me(http: &reqwest::Client, connectors: &Connectors) -> Result<
     .await?;
     Ok(format!(
         "Hashnode connected as {}",
-        value["data"]["me"]["username"].as_str().unwrap_or("the saved account")
+        value["data"]["me"]["username"]
+            .as_str()
+            .unwrap_or("the saved account")
     ))
 }
 
@@ -357,17 +367,18 @@ fn split_subreddit<'a>(body: &'a str, default: &'a str) -> (&'a str, &'a str) {
 async fn telegram_me(http: &reqwest::Client, connectors: &Connectors) -> Result<String> {
     let token = need(&connectors.telegram_token, "Telegram bot token")?;
     let _chat = need(&connectors.telegram_chat, "Telegram chat id")?;
-    let value = read_json(
-        http.get(format!("https://api.telegram.org/bot{token}/getMe")),
-    )
-    .await?;
+    let value = read_json(http.get(format!("https://api.telegram.org/bot{token}/getMe"))).await?;
     Ok(format!(
         "Telegram bot @{}",
         value["result"]["username"].as_str().unwrap_or("bot")
     ))
 }
 
-async fn telegram_post(http: &reqwest::Client, connectors: &Connectors, body: &str) -> Result<String> {
+async fn telegram_post(
+    http: &reqwest::Client,
+    connectors: &Connectors,
+    body: &str,
+) -> Result<String> {
     let token = need(&connectors.telegram_token, "Telegram bot token")?;
     let chat = need(&connectors.telegram_chat, "Telegram chat id")?;
     read_json(
@@ -378,9 +389,17 @@ async fn telegram_post(http: &reqwest::Client, connectors: &Connectors, body: &s
     Ok("Sent on Telegram".into())
 }
 
-async fn discord_post(http: &reqwest::Client, connectors: &Connectors, body: &str) -> Result<String> {
+async fn discord_post(
+    http: &reqwest::Client,
+    connectors: &Connectors,
+    body: &str,
+) -> Result<String> {
     let hook = need(&connectors.discord_webhook, "Discord webhook")?;
-    let response = http.post(hook).json(&json!({ "content": body })).send().await?;
+    let response = http
+        .post(hook)
+        .json(&json!({ "content": body }))
+        .send()
+        .await?;
     if !response.status().is_success() {
         return Err(anyhow!("Discord returned {}", response.status()));
     }
@@ -401,7 +420,11 @@ async fn mastodon_me(http: &reqwest::Client, connectors: &Connectors) -> Result<
     ))
 }
 
-async fn mastodon_post(http: &reqwest::Client, connectors: &Connectors, body: &str) -> Result<String> {
+async fn mastodon_post(
+    http: &reqwest::Client,
+    connectors: &Connectors,
+    body: &str,
+) -> Result<String> {
     let instance = instance_url(&connectors.mastodon_instance)?;
     let token = need(&connectors.mastodon_token, "Mastodon token")?;
     let value = read_json(

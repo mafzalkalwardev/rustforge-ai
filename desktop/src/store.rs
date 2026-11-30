@@ -199,9 +199,10 @@ impl Store {
     }
 
     pub async fn notes(&self) -> Result<Vec<Note>> {
-        let rows = sqlx::query("SELECT id, title, body, created_at FROM notes ORDER BY id DESC LIMIT 100")
-            .fetch_all(&self.pool)
-            .await?;
+        let rows =
+            sqlx::query("SELECT id, title, body, created_at FROM notes ORDER BY id DESC LIMIT 100")
+                .fetch_all(&self.pool)
+                .await?;
         Ok(rows
             .into_iter()
             .map(|row| Note {
@@ -215,14 +216,12 @@ impl Store {
 
     pub async fn add_note(&self, title: &str, body: &str) -> Result<i64> {
         let now = chrono_ms();
-        let result = sqlx::query(
-            "INSERT INTO notes (title, body, created_at) VALUES (?1, ?2, ?3)",
-        )
-        .bind(title)
-        .bind(body)
-        .bind(now)
-        .execute(&self.pool)
-        .await?;
+        let result = sqlx::query("INSERT INTO notes (title, body, created_at) VALUES (?1, ?2, ?3)")
+            .bind(title)
+            .bind(body)
+            .bind(now)
+            .execute(&self.pool)
+            .await?;
         Ok(result.last_insert_rowid())
     }
 
@@ -391,11 +390,12 @@ impl Store {
         .execute(&self.pool)
         .await?;
         if role == "user" {
-            let count: i64 =
-                sqlx::query_scalar("SELECT COUNT(*) FROM messages WHERE chat_id = ?1 AND role = 'user'")
-                    .bind(chat_id)
-                    .fetch_one(&self.pool)
-                    .await?;
+            let count: i64 = sqlx::query_scalar(
+                "SELECT COUNT(*) FROM messages WHERE chat_id = ?1 AND role = 'user'",
+            )
+            .bind(chat_id)
+            .fetch_one(&self.pool)
+            .await?;
             if count == 1 {
                 let title: String = content.chars().filter(|ch| *ch != '\n').take(48).collect();
                 sqlx::query(

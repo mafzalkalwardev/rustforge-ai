@@ -78,16 +78,9 @@ impl Tool for MemorySearchTool {
                     .map(str::trim)
                     .filter(|value| !value.is_empty())
                     .unwrap_or("notes/memory");
-                let id = memory::record_embedding(
-                    &self.pool,
-                    None,
-                    None,
-                    path,
-                    None,
-                    content,
-                    None,
-                )
-                .await?;
+                let id =
+                    memory::record_embedding(&self.pool, None, None, path, None, content, None)
+                        .await?;
                 Ok(json!({ "saved": true, "id": id, "path": path }))
             }
             _ => {
