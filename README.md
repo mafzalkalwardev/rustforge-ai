@@ -12,6 +12,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![CI](https://github.com/mafzalkalwardev/rustforge-ai/actions/workflows/ci.yml/badge.svg)](https://github.com/mafzalkalwardev/rustforge-ai/actions/workflows/ci.yml)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](https://github.com/mafzalkalwardev/rustforge-ai/pulls)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24689082.svg)](https://doi.org/10.5281/zenodo.24689082)
 
 **Topics:** `rust` · `ai` · `llm` · `self-hosted` · `ai-gateway` · `openai-compatible` · `llama-cpp` · `gguf` · `qwen` ·
 `model-context-protocol` · `agent` · `inference` · `tree-sitter` · `sqlite` · `automation` · `tailscale` · `oracle-cloud` · `arm64`

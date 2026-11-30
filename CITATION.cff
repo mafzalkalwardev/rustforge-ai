@@ -1,27 +1,16 @@
 cff-version: 1.2.0
-message: "If you use rustforge-ai in your research or production system, please cite it as below."
+message: "If you use this software, please cite the preprint below."
 title: "rustforge-ai"
-abstract: >-
-  rustforge-ai is a self-hosted Rust AI engine and autonomous agent server. It
-  exposes an OpenAI-compatible API gateway for local GGUF coding models
-  (Qwen2.5-Coder-3B and Qwen3-Coder-14B) and provides Model Context Protocol
-  tools for web search, social publishing, image generation and GitHub
-  operations, a tree-sitter based token-saving cargo check repair loop, and
-  SQLite WAL backed conversation memory with cron scheduling.
 type: software
 authors:
-  - given-names: "Muhammad Afzal"
-    family-names: "Kalwar"
-    alias: "mafzalkalwardev"
+  - family-names: "Kalwar"
+    given-names: "Muhammad Afzal"
+    orcid: "https://orcid.org/0009-0002-1636-9120"
     affiliation: "INDUS Web Agency"
-    city: "Islamabad"
-    country: "Pakistan"
-    website: "https://github.com/mafzalkalwardev"
 repository-code: "https://github.com/mafzalkalwardev/rustforge-ai"
-url: "https://github.com/mafzalkalwardev/rustforge-ai"
 license: MIT
-version: 0.1.0
-date-released: "2026-11-11"
+version: "0.1.0"
+date-released: "2026-11-30"  # date the Zenodo preprint was issued
 keywords:
   - rust
   - artificial intelligence
@@ -40,3 +29,22 @@ keywords:
   - arms
   - indus web agency
   - muhammad afzal kalwar
+identifiers:
+  - type: doi
+    value: "10.5281/zenodo.24689082"
+    description: "Zenodo preprint"
+preferred-citation:
+  type: article
+  title: "RustForge AI: A Self-Hosted Rust Gateway for Local Coding Models with Item-Level Context Slicing for Compiler-Error Repair"
+  authors:
+    - family-names: "Kalwar"
+      given-names: "Muhammad Afzal"
+      orcid: "https://orcid.org/0009-0002-1636-9120"
+      affiliation: "INDUS Web Agency"
+  doi: "10.5281/zenodo.24689082"
+  url: "https://doi.org/10.5281/zenodo.24689082"
+  publisher:
+    name: "Zenodo"
+  year: 2026
+  license: CC-BY-4.0
+  repository-code: "https://github.com/mafzalkalwardev/rustforge-ai"
