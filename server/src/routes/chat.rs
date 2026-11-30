@@ -262,7 +262,11 @@ fn instruct_site(request: &mut ChatCompletionRequest) {
     );
 }
 
-async fn publish_site(root: &std::path::Path, brief: &str, completion: &mut ChatCompletionResponse) {
+async fn publish_site(
+    root: &std::path::Path,
+    brief: &str,
+    completion: &mut ChatCompletionResponse,
+) {
     let reply = completion
         .choices
         .first()
@@ -557,8 +561,19 @@ fn sse_from_upstream(
                     let payload = payload.trim_start().to_string();
                     if payload == "[DONE]" {
                         let next = finish(
-                            buffer, upstream, collected, state, session_id, model, tier, reason,
-                            prompt_chars, started, saved, "ok", None,
+                            buffer,
+                            upstream,
+                            collected,
+                            state,
+                            session_id,
+                            model,
+                            tier,
+                            reason,
+                            prompt_chars,
+                            started,
+                            saved,
+                            "ok",
+                            None,
                         );
                         return Some((Ok(Event::default().data("[DONE]")), next));
                     }
@@ -588,8 +603,19 @@ fn sse_from_upstream(
                         let detail = err.to_string();
                         let message = format!("{{\"error\":\"upstream stream error: {detail}\"}}");
                         let next = finish(
-                            buffer, upstream, collected, state, session_id, model, tier, reason,
-                            prompt_chars, started, saved, "error", Some(detail),
+                            buffer,
+                            upstream,
+                            collected,
+                            state,
+                            session_id,
+                            model,
+                            tier,
+                            reason,
+                            prompt_chars,
+                            started,
+                            saved,
+                            "error",
+                            Some(detail),
                         );
                         return Some((Ok(Event::default().data(message)), next));
                     }
@@ -599,14 +625,36 @@ fn sse_from_upstream(
                             buffer.clear();
                             capture_delta(&text, &mut collected);
                             let next = finish(
-                                buffer, upstream, collected, state, session_id, model, tier, reason,
-                                prompt_chars, started, saved, "ok", None,
+                                buffer,
+                                upstream,
+                                collected,
+                                state,
+                                session_id,
+                                model,
+                                tier,
+                                reason,
+                                prompt_chars,
+                                started,
+                                saved,
+                                "ok",
+                                None,
                             );
                             return Some((Ok(Event::default().data(text)), next));
                         }
                         let next = finish(
-                            buffer, upstream, collected, state, session_id, model, tier, reason,
-                            prompt_chars, started, saved, "ok", None,
+                            buffer,
+                            upstream,
+                            collected,
+                            state,
+                            session_id,
+                            model,
+                            tier,
+                            reason,
+                            prompt_chars,
+                            started,
+                            saved,
+                            "ok",
+                            None,
                         );
                         return Some((Ok(Event::default().data("[DONE]")), next));
                     }

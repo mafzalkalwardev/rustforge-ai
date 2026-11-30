@@ -17,7 +17,11 @@ use crate::workspace;
 
 pub enum Event {
     Status(String),
-    Activity { action: String, path: String, detail: String },
+    Activity {
+        action: String,
+        path: String,
+        detail: String,
+    },
     File {
         path: String,
         checkpoint: i64,
@@ -268,22 +272,22 @@ async fn apply_reply(
     }
     if allow_write {
         for (path, content) in workspace::extract_fences(text) {
-        match save_file(turn, tx, &path, &content, written).await {
-            Ok(detail) => {
-                let _ = tx.send(Event::Activity {
-                    action: "write_file".into(),
-                    path,
-                    detail: trim_detail(&detail),
-                });
+            match save_file(turn, tx, &path, &content, written).await {
+                Ok(detail) => {
+                    let _ = tx.send(Event::Activity {
+                        action: "write_file".into(),
+                        path,
+                        detail: trim_detail(&detail),
+                    });
+                }
+                Err(err) => {
+                    let _ = tx.send(Event::Activity {
+                        action: "write_file".into(),
+                        path,
+                        detail: err,
+                    });
+                }
             }
-            Err(err) => {
-                let _ = tx.send(Event::Activity {
-                    action: "write_file".into(),
-                    path,
-                    detail: err,
-                });
-            }
-        }
         }
     }
     Ok(Follow {
@@ -340,10 +344,7 @@ async fn exec(
         }
         "remember" => {
             let body = args.get("body").and_then(Value::as_str).unwrap_or("");
-            let title = args
-                .get("title")
-                .and_then(Value::as_str)
-                .unwrap_or("Note");
+            let title = args.get("title").and_then(Value::as_str).unwrap_or("Note");
             turn.store
                 .add_note(title, body)
                 .await
@@ -662,7 +663,9 @@ fn spoken_note(text: &str) -> String {
 
 fn arguments(value: &Value) -> Value {
     match value {
-        Value::String(text) => serde_json::from_str(text).unwrap_or_else(|_| json!({ "input": text })),
+        Value::String(text) => {
+            serde_json::from_str(text).unwrap_or_else(|_| json!({ "input": text }))
+        }
         Value::Object(_) => value.clone(),
         _ => json!({}),
     }
@@ -726,6 +729,9 @@ mod tests {
             r#"{"name":"edit","arguments":{"path":"hello.txt","find":"hello","replace":"hi"}}"#,
         );
         assert_eq!(calls[0]["function"]["name"], "edit");
-        assert_eq!(spoken_note("Done.\n{\"name\":\"edit\",\"arguments\":{\"path\":\"a\"}}"), "Done.");
+        assert_eq!(
+            spoken_note("Done.\n{\"name\":\"edit\",\"arguments\":{\"path\":\"a\"}}"),
+            "Done."
+        );
     }
 }

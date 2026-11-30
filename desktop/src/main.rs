@@ -34,8 +34,7 @@ struct App {
 async fn main() -> anyhow::Result<()> {
     tracing_subscriber::fmt()
         .with_env_filter(
-            tracing_subscriber::EnvFilter::try_from_default_env()
-                .unwrap_or_else(|_| "info".into()),
+            tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| "info".into()),
         )
         .init();
 
@@ -92,7 +91,13 @@ async fn index() -> Html<&'static str> {
 async fn bootstrap(State(app): State<App>) -> Json<Value> {
     let workspace = workspace_of(&app.store).await;
     let tree = workspace::tree(&workspace).await.unwrap_or_default();
-    let token = app.store.get("token").await.ok().flatten().unwrap_or_default();
+    let token = app
+        .store
+        .get("token")
+        .await
+        .ok()
+        .flatten()
+        .unwrap_or_default();
     let connectors = app.store.connectors().await.unwrap_or_default();
     let chat_id = app.store.active_chat().await.unwrap_or(0);
     Json(json!({
@@ -213,11 +218,7 @@ async fn connector_view(State(app): State<App>) -> Json<Value> {
 }
 
 async fn save_connectors(State(app): State<App>, Json(body): Json<Value>) -> Json<Value> {
-    let connectors = app
-        .store
-        .merge_connectors(&body)
-        .await
-        .unwrap_or_default();
+    let connectors = app.store.merge_connectors(&body).await.unwrap_or_default();
     Json(connector_flags(&connectors))
 }
 
@@ -267,12 +268,17 @@ async fn chat(State(app): State<App>, Json(body): Json<ChatBody>) -> impl IntoRe
         }
     };
     let _ = app.store.add_message(chat_id, "user", &message).await;
-    let token = app.store.get("token").await.ok().flatten().unwrap_or_default();
+    let token = app
+        .store
+        .get("token")
+        .await
+        .ok()
+        .flatten()
+        .unwrap_or_default();
     if token.is_empty() {
         return Sse::new(stream::iter(vec![Ok::<_, std::convert::Infallible>(
-            SseEvent::default().data(
-                r#"{"type":"error","text":"Add the gateway API key in the chat settings."}"#,
-            ),
+            SseEvent::default()
+                .data(r#"{"type":"error","text":"Add the gateway API key in the chat settings."}"#),
         )]))
         .into_response();
     }
@@ -311,48 +317,57 @@ async fn chat(State(app): State<App>, Json(body): Json<ChatBody>) -> impl IntoRe
     };
     tokio::spawn(agent::run(turn, tx));
     let store = app.store.clone();
-    let stream = stream::unfold((rx, String::new(), false), move |(mut rx, mut acc, done)| {
-        let store = store.clone();
-        async move {
-            if done {
-                return None;
-            }
-            let event = rx.recv().await?;
-            let (payload, finished) = match event {
-                Event::Status(text) => (json!({"type":"status","text":text}), false),
-                Event::Activity { action, path, detail } => (
-                    json!({"type":"activity","action":action,"path":path,"detail":detail}),
-                    false,
-                ),
-                Event::File {
-                    path,
-                    checkpoint,
-                    diff,
-                } => (
-                    json!({"type":"file","path":path,"checkpoint":checkpoint,"diff":diff}),
-                    false,
-                ),
-                Event::Delta(text) => {
-                    acc.push_str(&text);
-                    (json!({"type":"delta","text":text}), false)
+    let stream = stream::unfold(
+        (rx, String::new(), false),
+        move |(mut rx, mut acc, done)| {
+            let store = store.clone();
+            async move {
+                if done {
+                    return None;
                 }
-                Event::Replace(text) => {
-                    acc = text.clone();
-                    (json!({"type":"replace","text":text}), false)
-                }
-                Event::Done => {
-                    if !acc.trim().is_empty() {
-                        let _ = store.add_message(chat_id, "assistant", &acc).await;
+                let event = rx.recv().await?;
+                let (payload, finished) = match event {
+                    Event::Status(text) => (json!({"type":"status","text":text}), false),
+                    Event::Activity {
+                        action,
+                        path,
+                        detail,
+                    } => (
+                        json!({"type":"activity","action":action,"path":path,"detail":detail}),
+                        false,
+                    ),
+                    Event::File {
+                        path,
+                        checkpoint,
+                        diff,
+                    } => (
+                        json!({"type":"file","path":path,"checkpoint":checkpoint,"diff":diff}),
+                        false,
+                    ),
+                    Event::Delta(text) => {
+                        acc.push_str(&text);
+                        (json!({"type":"delta","text":text}), false)
                     }
-                    (json!({"type":"done"}), true)
-                }
-            };
-            Some((
-                Ok::<SseEvent, std::convert::Infallible>(SseEvent::default().data(payload.to_string())),
-                (rx, acc, finished),
-            ))
-        }
-    });
+                    Event::Replace(text) => {
+                        acc = text.clone();
+                        (json!({"type":"replace","text":text}), false)
+                    }
+                    Event::Done => {
+                        if !acc.trim().is_empty() {
+                            let _ = store.add_message(chat_id, "assistant", &acc).await;
+                        }
+                        (json!({"type":"done"}), true)
+                    }
+                };
+                Some((
+                    Ok::<SseEvent, std::convert::Infallible>(
+                        SseEvent::default().data(payload.to_string()),
+                    ),
+                    (rx, acc, finished),
+                ))
+            }
+        },
+    );
     Sse::new(stream).into_response()
 }
 
